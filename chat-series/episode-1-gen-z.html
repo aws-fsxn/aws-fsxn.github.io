@@ -1,0 +1,2774 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AWS STORAGE IN 2026: NO CAP, JUST IOPS 💀</title>
+    <style>
+        /* ==========================================================================
+       1. BASE RESET & LAYOUT
+       ========================================================================== */
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        html,
+        body {
+            width: 100%;
+            min-height: 100vh;
+            background-color: #060911;
+            color: #f8fafc;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            -webkit-font-smoothing: antialiased;
+            overflow-x: hidden;
+        }
+
+        body {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-start;
+            padding: 12px 10px 48px 10px;
+            user-select: none;
+        }
+
+        button {
+            font-family: inherit;
+            cursor: pointer;
+            border: none;
+            outline: none;
+        }
+
+        button:active {
+            transform: scale(0.96);
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        /* ==========================================================================
+       2. 9:16 VERTICAL STAGE WITH LINKEDIN MOBILE HUD SAFE ZONES
+       ========================================================================== */
+        .stage-wrapper {
+            width: 100%;
+            max-width: 420px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .phone-frame {
+            position: relative;
+            width: 100%;
+            max-width: 405px;
+            aspect-ratio: 9 / 16;
+            max-height: 82vh;
+            min-height: 580px;
+            background-color: #090d16;
+            border: 3px solid #1e293b;
+            border-radius: 28px;
+            box-shadow: 0 24px 64px rgba(0, 0, 0, 0.85), 0 0 0 1px rgba(255, 255, 255, 0.08);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Upper ~85% Active Chat Region (keeps everything clear of LinkedIn bottom HUD) */
+        .chat-region {
+            position: relative;
+            height: 85%;
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            background-color: #efeae2;
+        }
+
+        .chat-region.dark-mode {
+            background-color: #0b141a;
+        }
+
+        /* Top Meme Header Bar */
+        .meme-banner {
+            background: linear-gradient(180deg, #0f172a 0%, #162033 100%);
+            color: #ffffff;
+            padding: 10px 12px 9px 12px;
+            text-align: center;
+            border-bottom: 1px solid rgba(56, 189, 248, 0.25);
+            flex-shrink: 0;
+            z-index: 20;
+        }
+
+        .meme-title {
+            font-size: 13px;
+            font-weight: 900;
+            letter-spacing: 0.01em;
+            line-height: 1.22;
+            text-transform: uppercase;
+            color: #ffffff;
+        }
+
+        .meme-subpill {
+            display: inline-block;
+            margin-top: 4px;
+            background: linear-gradient(90deg, #0067c5, #0891b2);
+            color: #f0f9ff;
+            font-size: 9.5px;
+            font-weight: 800;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+            padding: 2px 10px;
+            border-radius: 999px;
+            box-shadow: 0 2px 8px rgba(0, 103, 197, 0.4);
+        }
+
+        /* Chat App Header */
+        .chat-header {
+            background: linear-gradient(90deg, #075e54 0%, #0a6d62 100%);
+            color: #ffffff;
+            padding: 7px 9% 7px 11px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-shrink: 0;
+            z-index: 20;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+        }
+
+        .chat-region.dark-mode .chat-header {
+            background: #202c33;
+        }
+
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            min-width: 0;
+            flex: 1;
+        }
+
+        .group-avatar {
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #f59e0b, #0067c5, #22d3ee);
+            padding: 2px;
+            flex-shrink: 0;
+        }
+
+        .group-avatar-inner {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            background-color: #0f172a;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 10px;
+            font-weight: 900;
+            color: #ffffff;
+        }
+
+        .header-info {
+            min-width: 0;
+            flex: 1;
+        }
+
+        .header-title-row {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .header-title {
+            font-size: 13px;
+            font-weight: 800;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .online-dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background-color: #34d399;
+            flex-shrink: 0;
+            animation: pulseDot 1.8s infinite;
+        }
+
+        .header-subtitle {
+            font-size: 10px;
+            color: #d1fae5;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            margin-top: 1px;
+        }
+
+        .header-subtitle.typing-highlight {
+            color: #67e8f9;
+            font-weight: 700;
+        }
+
+        .header-icons {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            opacity: 0.9;
+            flex-shrink: 0;
+            margin-left: 4px;
+        }
+
+        /* ==========================================================================
+       3. SCROLLING CHAT FEED (RIGHT ~9% SAFE ZONE FOR LINKEDIN MOBILE HUD)
+       ========================================================================== */
+        #chat-messages {
+            flex: 1 1 auto;
+            min-height: 0;
+            overflow-y: auto;
+            padding: 10px 9% 12px 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            background-color: #efeae2;
+            background-image:
+                radial-gradient(#d5cec0 1px, transparent 1px),
+                radial-gradient(#d5cec0 1px, #efeae2 1px);
+            background-size: 24px 24px;
+            background-position: 0 0, 12px 12px;
+            color: #0f172a;
+            scrollbar-width: none;
+            -ms-overflow-style: none;
+        }
+
+        #chat-messages::-webkit-scrollbar {
+            display: none;
+        }
+
+        .chat-region.dark-mode #chat-messages {
+            background-color: #0b141a;
+            background-image:
+                radial-gradient(#17232b 1px, transparent 1px),
+                radial-gradient(#17232b 1px, #0b141a 1px);
+            color: #f1f5f9;
+        }
+
+        .system-row {
+            display: flex;
+            justify-content: center;
+            margin: 3px 0;
+            animation: msgPopIn 0.25s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        .system-pill {
+            background-color: #e1f3fb;
+            color: #334155;
+            font-size: 10px;
+            font-weight: 700;
+            padding: 4px 11px;
+            border-radius: 10px;
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+            text-align: center;
+        }
+
+        .chat-region.dark-mode .system-pill {
+            background-color: #182229;
+            color: #cbd5e1;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .system-pill.hero-join {
+            background: linear-gradient(90deg, #0067c5, #0284c7);
+            color: #ffffff;
+            font-weight: 800;
+            border-radius: 999px;
+            padding: 5px 13px;
+            box-shadow: 0 0 14px rgba(34, 211, 238, 0.45);
+        }
+
+        .msg-row {
+            display: flex;
+            align-items: flex-end;
+            gap: 6px;
+            width: 100%;
+            animation: msgPopIn 0.26s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        .msg-row.left {
+            justify-content: flex-start;
+        }
+
+        .msg-row.right {
+            justify-content: flex-end;
+        }
+
+        .avatar {
+            width: 27px;
+            height: 27px;
+            border-radius: 50%;
+            color: #ffffff;
+            font-size: 8px;
+            font-weight: 900;
+            letter-spacing: -0.02em;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.22);
+        }
+
+        .avatar.hero-ring {
+            box-shadow: 0 0 0 2px #22d3ee, 0 2px 8px rgba(0, 103, 197, 0.5);
+        }
+
+        .bubble {
+            max-width: 81%;
+            padding: 6px 10px 5px 10px;
+            border-radius: 15px;
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+            position: relative;
+            word-wrap: break-word;
+        }
+
+        .msg-row.left .bubble {
+            background-color: #ffffff;
+            color: #0f172a;
+            border-bottom-left-radius: 4px;
+        }
+
+        .chat-region.dark-mode .msg-row.left .bubble {
+            background-color: #202c33;
+            color: #f1f5f9;
+        }
+
+        .msg-row.right .bubble {
+            background-color: #dcf8c6;
+            color: #0f172a;
+            border-bottom-right-radius: 4px;
+            border: 1px solid rgba(0, 103, 197, 0.25);
+        }
+
+        .chat-region.dark-mode .msg-row.right .bubble {
+            background-color: #004a6e;
+            color: #f8fafc;
+            border: 1px solid rgba(34, 211, 238, 0.35);
+        }
+
+        .bubble-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+            margin-bottom: 2px;
+        }
+
+        .sender-name {
+            font-size: 10px;
+            font-weight: 800;
+        }
+
+        .ontap-badge {
+            font-size: 7.5px;
+            font-weight: 900;
+            letter-spacing: 0.04em;
+            background-color: #0067c5;
+            color: #ffffff;
+            padding: 1px 5px;
+            border-radius: 4px;
+        }
+
+        .bubble-text {
+            font-size: 12px;
+            line-height: 1.35;
+            font-weight: 500;
+        }
+
+        .bubble-meta {
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 4px;
+            margin-top: 2px;
+            font-size: 8.5px;
+            opacity: 0.65;
+            font-weight: 600;
+        }
+
+        .read-ticks {
+            color: #0284c7;
+            font-weight: 800;
+        }
+
+        .chat-region.dark-mode .read-ticks {
+            color: #38bdf8;
+        }
+
+        /* ==========================================================================
+       4. EMBEDDED VISUAL FLEX CARDS (EFFICIENCY & MULTIPROTOCOL)
+       ========================================================================== */
+        .visual-card {
+            max-width: 85%;
+            background: linear-gradient(145deg, #0f172a 0%, #0c2340 100%);
+            color: #f8fafc;
+            border-radius: 15px;
+            border-bottom-right-radius: 4px;
+            padding: 9px 10px;
+            border: 1px solid rgba(34, 211, 238, 0.45);
+            box-shadow: 0 6px 16px rgba(0, 103, 197, 0.32);
+        }
+
+        .card-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 7px;
+        }
+
+        .card-title {
+            font-size: 9px;
+            font-weight: 900;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+            color: #38bdf8;
+        }
+
+        .card-pill {
+            font-size: 8px;
+            font-weight: 800;
+            background-color: rgba(34, 211, 238, 0.16);
+            color: #67e8f9;
+            padding: 2px 6px;
+            border-radius: 5px;
+            border: 1px solid rgba(34, 211, 238, 0.3);
+        }
+
+        .bar-group {
+            margin-bottom: 7px;
+        }
+
+        .bar-labels {
+            display: flex;
+            justify-content: space-between;
+            font-size: 9.5px;
+            font-weight: 700;
+            margin-bottom: 3px;
+        }
+
+        .bar-track {
+            width: 100%;
+            height: 9px;
+            background-color: #1e293b;
+            border-radius: 999px;
+            overflow: hidden;
+        }
+
+        .bar-fill-logical {
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, #f59e0b, #ef4444);
+            border-radius: 999px;
+        }
+
+        .bar-fill-physical {
+            width: 14%;
+            height: 100%;
+            background: linear-gradient(90deg, #10b981, #22d3ee);
+            border-radius: 999px;
+        }
+
+        .tag-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 4px;
+            padding-top: 5px;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .mini-tag {
+            font-size: 8px;
+            font-weight: 700;
+            background-color: #1e293b;
+            color: #93c5fd;
+            padding: 2px 5px;
+            border-radius: 4px;
+        }
+
+        .proto-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 4px;
+            text-align: center;
+            margin-bottom: 6px;
+        }
+
+        .proto-box {
+            background-color: rgba(15, 23, 42, 0.9);
+            border: 1px solid rgba(148, 163, 184, 0.25);
+            border-radius: 7px;
+            padding: 4px 2px;
+        }
+
+        .proto-name {
+            font-size: 10.5px;
+            font-weight: 900;
+        }
+
+        .proto-desc {
+            font-size: 7.5px;
+            color: #cbd5e1;
+            margin-top: 1px;
+        }
+
+        .proto-arrow {
+            text-align: center;
+            font-size: 9px;
+            font-weight: 800;
+            color: #67e8f9;
+            margin-bottom: 5px;
+        }
+
+        .proto-core {
+            background: linear-gradient(90deg, rgba(0, 103, 197, 0.45), rgba(34, 211, 238, 0.25));
+            border: 1px solid rgba(34, 211, 238, 0.45);
+            border-radius: 7px;
+            padding: 5px 6px;
+            text-align: center;
+            font-size: 9px;
+            font-weight: 800;
+            color: #ffffff;
+        }
+
+        /* ==========================================================================
+       5. TYPING INDICATOR & INTERACTIVE BOTTOM INPUT BOX (FSxN SAVAGE DRAFT GAG)
+       ========================================================================== */
+        .typing-row {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding-top: 2px;
+            animation: msgPopIn 0.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        .typing-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background-color: #ffffff;
+            color: #334155;
+            font-size: 10px;
+            font-weight: 700;
+            padding: 5px 10px;
+            border-radius: 15px;
+            border-bottom-left-radius: 4px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+        }
+
+        .chat-region.dark-mode .typing-pill {
+            background-color: #202c33;
+            color: #e2e8f0;
+        }
+
+        .typing-avatar-mini {
+            width: 15px;
+            height: 15px;
+            border-radius: 50%;
+            font-size: 6.5px;
+            font-weight: 900;
+            color: #ffffff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .dots-wrap {
+            display: inline-flex;
+            align-items: center;
+            gap: 2px;
+        }
+
+        .dot {
+            width: 4px;
+            height: 4px;
+            border-radius: 50%;
+            background-color: #0284c7;
+            animation: typingBounce 1s infinite ease-in-out;
+        }
+
+        .chat-region.dark-mode .dot {
+            background-color: #38bdf8;
+        }
+
+        .dot:nth-child(2) {
+            animation-delay: 0.16s;
+        }
+
+        .dot:nth-child(3) {
+            animation-delay: 0.32s;
+        }
+
+        .chat-footer {
+            background-color: #f0f2f5;
+            padding: 6px 9% 8px 10px;
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            border-top: 1px solid rgba(148, 163, 184, 0.3);
+            flex-shrink: 0;
+            z-index: 20;
+        }
+
+        .chat-region.dark-mode .chat-footer {
+            background-color: #202c33;
+            border-top-color: #1e293b;
+        }
+
+        .input-box {
+            flex: 1;
+            min-height: 36px;
+            background-color: #ffffff;
+            border-radius: 18px;
+            padding: 6px 10px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+            font-size: 11.5px;
+            color: #94a3b8;
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+            border: 1.5px solid transparent;
+            transition: border-color 0.15s ease, background-color 0.15s ease;
+        }
+
+        .chat-region.dark-mode .input-box {
+            background-color: #2a3942;
+            color: #94a3b8;
+        }
+
+        .input-box.draft-savage {
+            border-color: #f43f5e;
+            background-color: #fff1f2;
+        }
+
+        .chat-region.dark-mode .input-box.draft-savage {
+            background-color: #3f151e;
+            border-color: #fb7185;
+        }
+
+        .input-box.draft-polite {
+            border-color: #0284c7;
+            background-color: #f0f9ff;
+        }
+
+        .chat-region.dark-mode .input-box.draft-polite {
+            background-color: #0c2d48;
+            border-color: #38bdf8;
+        }
+
+        .input-left {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            min-width: 0;
+            flex: 1;
+        }
+
+        .input-text {
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            font-weight: 500;
+        }
+
+        .input-text.active-savage {
+            white-space: normal;
+            word-break: break-word;
+            color: #be123c;
+            font-weight: 700;
+            line-height: 1.25;
+        }
+
+        .chat-region.dark-mode .input-text.active-savage {
+            color: #fda4af;
+        }
+
+        .input-text.active-polite {
+            white-space: normal;
+            word-break: break-word;
+            color: #0f172a;
+            font-weight: 600;
+            line-height: 1.25;
+        }
+
+        .chat-region.dark-mode .input-text.active-polite {
+            color: #f8fafc;
+        }
+
+        .cursor-caret {
+            display: inline-block;
+            width: 2px;
+            height: 12px;
+            background-color: #0067c5;
+            vertical-align: middle;
+            margin-left: 1px;
+            animation: blinkCaret 0.7s infinite;
+        }
+
+        .cursor-caret.savage {
+            background-color: #e11d48;
+        }
+
+        .send-circle {
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            background-color: #00a884;
+            color: #ffffff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+            transition: background-color 0.15s ease, transform 0.15s ease;
+        }
+
+        .send-circle.savage {
+            background-color: #e11d48;
+        }
+
+        .send-circle.polite {
+            background-color: #0067c5;
+            transform: scale(1.06);
+        }
+
+        /* Progress Bar */
+        .progress-track {
+            width: 100%;
+            height: 3px;
+            background-color: #1e293b;
+            flex-shrink: 0;
+        }
+
+        .progress-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, #0067c5, #22d3ee);
+            transition: width 0.25s ease;
+        }
+
+        /* Bottom ~15% LinkedIn Mobile Caption & Scrubber Safe-Zone Footer */
+        .linkedin-safe-footer {
+            height: 15%;
+            width: 100%;
+            background: linear-gradient(180deg, #090d16 0%, #05080f 100%);
+            border-top: 1px solid rgba(148, 163, 184, 0.18);
+            flex-shrink: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-start;
+            padding-top: 10px;
+            z-index: 20;
+        }
+
+        .safe-footer-pill {
+            font-size: 9px;
+            font-weight: 800;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            color: #64748b;
+            background-color: rgba(15, 23, 42, 0.9);
+            border: 1px solid rgba(148, 163, 184, 0.18);
+            padding: 3px 10px;
+            border-radius: 999px;
+        }
+
+        /* Toggleable LinkedIn HUD Safe-Zone Guides Overlay */
+        .safe-zone-overlay {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            z-index: 35;
+        }
+
+        .safe-zone-right {
+            position: absolute;
+            top: 96px;
+            right: 0;
+            bottom: 15%;
+            width: 9%;
+            background: rgba(244, 63, 94, 0.2);
+            border-left: 1.5px dashed rgba(251, 113, 133, 0.9);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            font-size: 11px;
+        }
+
+        .safe-zone-bottom {
+            position: absolute;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            height: 15%;
+            background: rgba(245, 158, 11, 0.2);
+            border-top: 1.5px dashed rgba(251, 191, 36, 0.9);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 0 14px;
+            color: #fde68a;
+            font-size: 9.5px;
+            font-weight: 800;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+        }
+
+        /* Recording Status Toast */
+        .recording-toast {
+            position: absolute;
+            top: 86px;
+            left: 50%;
+            transform: translateX(-50%);
+            background-color: rgba(225, 29, 72, 0.95);
+            color: #ffffff;
+            font-size: 10px;
+            font-weight: 800;
+            padding: 5px 12px;
+            border-radius: 999px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
+            z-index: 45;
+            white-space: nowrap;
+        }
+
+        .rec-dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background-color: #ffffff;
+            animation: pulseDot 1s infinite;
+        }
+
+        .exit-clean-pill {
+            position: absolute;
+            top: 8px;
+            right: 8px;
+            background-color: rgba(15, 23, 42, 0.85);
+            color: #f8fafc;
+            font-size: 10px;
+            font-weight: 700;
+            padding: 4px 10px;
+            border-radius: 999px;
+            border: 1px solid rgba(255, 255, 255, 0.22);
+            z-index: 50;
+            opacity: 0.85;
+        }
+
+        /* ==========================================================================
+       6. EXTERNAL CONTROLS PANEL
+       ========================================================================== */
+        .controls-bar {
+            width: 100%;
+            max-width: 405px;
+            background-color: #0f172a;
+            border: 1px solid #1e293b;
+            border-radius: 18px;
+            padding: 9px;
+            display: flex;
+            flex-direction: column;
+            gap: 7px;
+            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
+        }
+
+        .controls-row {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .ctrl-btn {
+            background-color: #1e293b;
+            color: #e2e8f0;
+            border: 1px solid #334155;
+            border-radius: 11px;
+            padding: 7px 9px;
+            font-size: 11px;
+            font-weight: 700;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            transition: background-color 0.15s ease;
+        }
+
+        .ctrl-btn:hover {
+            background-color: #334155;
+        }
+
+        .ctrl-btn.primary {
+            flex: 1;
+            background-color: #0067c5;
+            border-color: #0284c7;
+            color: #ffffff;
+            font-weight: 800;
+        }
+
+        .ctrl-btn.primary:hover {
+            background-color: #0284c7;
+        }
+
+        .ctrl-btn.export {
+            flex: 1;
+            background: linear-gradient(90deg, #e11d48, #7c3aed);
+            border-color: transparent;
+            color: #ffffff;
+            font-weight: 800;
+        }
+
+        .ctrl-btn.export:hover {
+            filter: brightness(1.08);
+        }
+
+        .ctrl-btn.active-amber {
+            color: #fcd34d;
+            border-color: rgba(252, 211, 77, 0.45);
+        }
+
+        .ctrl-btn.active-green {
+            color: #34d399;
+            border-color: rgba(52, 211, 153, 0.45);
+        }
+
+        .ctrl-btn.muted {
+            color: #64748b;
+        }
+
+        .hint-text {
+            text-align: center;
+            font-size: 10px;
+            color: #94a3b8;
+        }
+
+        /* ==========================================================================
+       7. ANIMATIONS
+       ========================================================================== */
+        @keyframes msgPopIn {
+            0% {
+                opacity: 0;
+                transform: translateY(10px) scale(0.96);
+            }
+
+            100% {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+
+        @keyframes typingBounce {
+
+            0%,
+            60%,
+            100% {
+                transform: translateY(0);
+                opacity: 0.45;
+            }
+
+            30% {
+                transform: translateY(-4px);
+                opacity: 1;
+            }
+        }
+
+        @keyframes pulseDot {
+
+            0%,
+            100% {
+                opacity: 1;
+            }
+
+            50% {
+                opacity: 0.35;
+            }
+        }
+
+        @keyframes blinkCaret {
+
+            0%,
+            49% {
+                opacity: 1;
+            }
+
+            50%,
+            100% {
+                opacity: 0;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="stage-wrapper">
+        <!-- VERTICAL 9:16 PHONE FRAME -->
+        <div id="phone-frame" class="phone-frame">
+
+            <!-- UPPER ~76% ACTIVE CHAT REGION -->
+            <div id="chat-region" class="chat-region">
+                <!-- Top Meme Caption Header -->
+                <div class="meme-banner">
+                    <div class="meme-title">AWS STORAGE IN 2026: NO CAP, JUST IOPS 💀</div>
+                    <div class="meme-subpill">WHO ACTUALLY CARRIES THE SQUAD? 👀</div>
+                </div>
+
+                <!-- Group Chat Header -->
+                <div class="chat-header">
+                    <div class="header-left">
+                        <div class="group-avatar">
+                            <div class="group-avatar-inner">AWS</div>
+                        </div>
+                        <div class="header-info">
+                            <div class="header-title-row">
+                                <span class="header-title">AWS STORAGE ONLY</span>
+                                <span class="online-dot"></span>
+                            </div>
+                            <div id="header-subtitle" class="header-subtitle">7 online • S3, EBS, EFS, FSxW, FSxL, FSxZ,
+                                FSxN</div>
+                        </div>
+                    </div>
+                    <div class="header-icons">
+                        <svg width="14" height="14" fill="currentColor" viewBox="0 0 24 24">
+                            <path
+                                d="M17 10.5V7c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1v10c0 .55.45 1 1 1h12c.55 0 1-.45 1-1v-3.5l4 4v-11l-4 4z" />
+                        </svg>
+                        <svg width="13" height="13" fill="currentColor" viewBox="0 0 24 24">
+                            <path
+                                d="M6.62 10.79a15.053 15.053 0 006.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z" />
+                        </svg>
+                        <svg width="13" height="13" fill="currentColor" viewBox="0 0 24 24">
+                            <path
+                                d="M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z" />
+                        </svg>
+                    </div>
+                </div>
+
+                <!-- Scrolling Chat Messages Container -->
+                <div id="chat-messages">
+                    <!-- Inline Typing Indicator (scrolls cleanly with messages, never overlaps bubbles) -->
+                    <div id="typing-bar" class="typing-row hidden">
+                        <div class="typing-pill">
+                            <span id="typing-avatar" class="typing-avatar-mini"
+                                style="background-color:#F59E0B;">EBS</span>
+                            <span id="typing-label">EBS is typing</span>
+                            <span class="dots-wrap">
+                                <span class="dot"></span>
+                                <span class="dot"></span>
+                                <span class="dot"></span>
+                            </span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Bottom Message Input Bar (FSxN live savage-draft -> backspace -> polite reply) -->
+                <div class="chat-footer">
+                    <div id="input-box" class="input-box">
+                        <div class="input-left">
+                            <span id="input-emoji" style="font-size:15px;flex-shrink:0;">😊</span>
+                            <span id="input-text" class="input-text">Message AWS STORAGE ONLY...</span>
+                        </div>
+                        <div id="input-icons" style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+                            <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"
+                                viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round"
+                                    d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13" />
+                            </svg>
+                            <svg width="14" height="14" fill="currentColor" viewBox="0 0 24 24">
+                                <path
+                                    d="M9 2L7.17 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2h-3.17L15 2H9zm3 15c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5z" />
+                            </svg>
+                        </div>
+                    </div>
+                    <div id="send-circle" class="send-circle">
+                        <svg id="mic-svg" width="15" height="15" fill="currentColor" viewBox="0 0 24 24">
+                            <path
+                                d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5.91-3c-.49 0-.9.36-.98.85C16.52 14.2 14.47 16 12 16s-4.52-1.8-4.93-4.15c-.08-.49-.49-.85-.98-.85-.61 0-1.09.54-1 1.14.49 3 2.89 5.35 5.91 5.78V20c0 .55.45 1 1 1s1-.45 1-1v-2.08c3.02-.43 5.42-2.78 5.91-5.78.1-.6-.39-1.14-1-1.14z" />
+                        </svg>
+                        <svg id="send-svg" class="hidden" width="14" height="14" fill="currentColor"
+                            viewBox="0 0 24 24">
+                            <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z" />
+                        </svg>
+                    </div>
+                </div>
+
+                <!-- Progress Bar -->
+                <div class="progress-track">
+                    <div id="progress-fill" class="progress-fill"></div>
+                </div>
+            </div>
+
+            <!-- LOWER ~15% LINKEDIN MOBILE HUD SAFE-ZONE FOOTER -->
+            <div class="linkedin-safe-footer">
+                <span class="safe-footer-pill">🔊 Sound On • Wait Till The End 💀</span>
+            </div>
+
+            <!-- TOGGLEABLE LINKEDIN MOBILE SAFE-ZONE GUIDES OVERLAY -->
+            <div id="safe-zone-overlay" class="safe-zone-overlay hidden">
+                <div class="safe-zone-right">
+                    <span>👍</span>
+                    <span>💬</span>
+                    <span>🔁</span>
+                    <span>✈️</span>
+                </div>
+                <div class="safe-zone-bottom">
+                    LinkedIn Mobile Caption &amp; Scrubber Safe Zone (Bottom 15%)
+                </div>
+            </div>
+
+            <!-- RECORDING STATUS TOAST -->
+            <div id="recording-toast" class="recording-toast hidden">
+                <span class="rec-dot"></span>
+                <span id="recording-toast-text">Recording Video + Audio...</span>
+            </div>
+
+            <!-- EXIT CLEAN UI BUTTON -->
+            <button id="exit-clean-btn" type="button" class="exit-clean-pill hidden">Show Controls (Esc)</button>
+        </div>
+
+        <!-- EXTERNAL PLAYBACK & EXPORT CONTROLS PANEL -->
+        <div id="controls-bar" class="controls-bar">
+            <div class="controls-row">
+                <button id="btn-play" type="button" class="ctrl-btn primary">
+                    <span id="play-icon">⏸</span>
+                    <span id="play-label">Pause</span>
+                </button>
+                <button id="btn-restart" type="button" class="ctrl-btn" title="Restart Chat">↺ Restart</button>
+                <button id="btn-speed" type="button" class="ctrl-btn" style="min-width:52px;"
+                    title="Cycle Speed (0.5x - 2.0x)">1.0x</button>
+                <button id="btn-bgm" type="button" class="ctrl-btn active-amber" title="Toggle Background Music">🎵
+                    BGM</button>
+                <button id="btn-sfx" type="button" class="ctrl-btn active-green" title="Toggle Sound Effects">🔊
+                    SFX</button>
+            </div>
+            <div class="controls-row">
+                <button id="btn-theme" type="button" class="ctrl-btn">🌙 Dark</button>
+                <button id="btn-guides" type="button" class="ctrl-btn" title="Preview LinkedIn Mobile Safe Zones">📐
+                    Guides</button>
+                <button id="btn-clean" type="button" class="ctrl-btn">📱 Clean UI</button>
+                <button id="btn-export" type="button" class="ctrl-btn export">
+                    <span id="export-icon">🎬</span>
+                    <span id="export-label">Download Video</span>
+                </button>
+            </div>
+            <div id="audio-hint" class="hint-text">Tap anywhere or hit Restart / Download Video to unlock BGM &amp; SFX
+            </div>
+        </div>
+    </div>
+
+    <script>
+        (function () {
+            'use strict';
+
+            function bootstrap() {
+                /* ======================================================================
+                   1. CHARACTER DEFINITIONS
+                   ====================================================================== */
+                var CHARACTERS = {
+                    S3: {
+                        name: 'Amazon S3',
+                        badge: 'S3',
+                        color: '#10B981',
+                        nameLight: '#047857',
+                        nameDark: '#34d399',
+                        align: 'left'
+                    },
+                    EBS: {
+                        name: 'Amazon EBS',
+                        badge: 'EBS',
+                        color: '#F59E0B',
+                        nameLight: '#b45309',
+                        nameDark: '#fbbf24',
+                        align: 'left'
+                    },
+                    EFS: {
+                        name: 'Amazon EFS',
+                        badge: 'EFS',
+                        color: '#38BDF8',
+                        nameLight: '#0369a1',
+                        nameDark: '#7dd3fc',
+                        align: 'left'
+                    },
+                    FSxW: {
+                        name: 'FSx for Windows',
+                        badge: 'FSxW',
+                        color: '#3B82F6',
+                        nameLight: '#1d4ed8',
+                        nameDark: '#60a5fa',
+                        align: 'left'
+                    },
+                    FSxL: {
+                        name: 'FSx for Lustre',
+                        badge: 'FSxL',
+                        color: '#A855F7',
+                        nameLight: '#7e22ce',
+                        nameDark: '#c084fc',
+                        align: 'left'
+                    },
+                    FSxZ: {
+                        name: 'FSx for OpenZFS',
+                        badge: 'FSxZ',
+                        color: '#14B8A6',
+                        nameLight: '#0f766e',
+                        nameDark: '#2dd4bf',
+                        align: 'left'
+                    },
+                    FSxN: {
+                        name: 'FSx for NetApp ONTAP (FSxN)',
+                        badge: 'FSxN',
+                        color: '#0067C5',
+                        nameLight: '#0067C5',
+                        nameDark: '#22D3EE',
+                        align: 'right'
+                    }
+                };
+
+                /* ======================================================================
+                   2. 2026 GEN Z WITTY GROUP CHAT SCRIPT + SAVAGE DRAFTS + FLEX CARDS
+                   ====================================================================== */
+                var SCRIPT = [
+                    {
+                        type: 'system',
+                        text: 'S3 created the group • AWS STORAGE ONLY',
+                        membersText: '5 online • S3, EBS, EFS, FSxW, FSxL',
+                        delay: 500,
+                        sfx: 'join'
+                    },
+                    {
+                        type: 'msg',
+                        sender: 'S3',
+                        text: 'Welcome besties! Need to park 400PB of cat memes, backups, or data lakes? Say less. Eleven nines of durability, no cap. ☕✨',
+                        delay: 1350,
+                        sfx: 'pop'
+                    },
+                    {
+                        type: 'msg',
+                        sender: 'EBS',
+                        text: 'Weird flex but okay. Call me when your EC2 instance actually needs a boot volume, fam. 🧱',
+                        delay: 1500,
+                        sfx: 'pop'
+                    },
+                    {
+                        type: 'msg',
+                        sender: 'EFS',
+                        text: 'Hiii everyone! 👋 Shared Linux file system here! Any EC2 or container can mount me at once, super chill!',
+                        delay: 1500,
+                        sfx: 'pop'
+                    },
+                    {
+                        type: 'msg',
+                        sender: 'FSxW',
+                        text: 'Cute. Try running a legacy Windows app with proper SMB and Active Directory without crying. 😭💼',
+                        delay: 1550,
+                        sfx: 'pop'
+                    },
+                    {
+                        type: 'msg',
+                        sender: 'EFS',
+                        text: '…bruh. I am gonna go scale my throughput mode quietly. 🫠',
+                        delay: 1350,
+                        sfx: 'sad_trombone'
+                    },
+                    {
+                        type: 'msg',
+                        sender: 'FSxL',
+                        text: 'MOVE BESTIES, COMING THROUGH! 🏎️💨 My GPU cluster is training a frontier model and I am feeding it hundreds of GB/s straight from S3! ⚡',
+                        delay: 1850,
+                        sfx: 'zoom'
+                    },
+                    {
+                        type: 'msg',
+                        sender: 'EBS',
+                        text: 'Bro breathe, touch grass. You are a scratch HPC sprinter, not a general-purpose file server. 💀',
+                        delay: 1500,
+                        sfx: 'pop'
+                    },
+                    {
+                        type: 'system',
+                        text: 'FSxZ joined the group',
+                        membersText: '6 online • S3, EBS, EFS, FSxW, FSxL, FSxZ',
+                        delay: 1050,
+                        sfx: 'join'
+                    },
+                    {
+                        type: 'msg',
+                        sender: 'FSxZ',
+                        text: 'Sup chat. OpenZFS in the building. Snapshots, clones, ZFS compression—we do serious file stuff over here. 🤓',
+                        delay: 1500,
+                        sfx: 'pop'
+                    },
+                    {
+                        type: 'msg',
+                        sender: 'FSxW',
+                        text: 'Nobody asked for a TED talk, ZFS. 🙄',
+                        delay: 1150,
+                        sfx: 'pop'
+                    },
+                    {
+                        type: 'system',
+                        text: 'FSxN joined the group',
+                        membersText: '7 online • S3, EBS, EFS, FSxW, FSxL, FSxZ, FSxN',
+                        heroJoin: true,
+                        delay: 1200,
+                        sfx: 'vip_sting',
+                        shiftBgm: 'funk'
+                    },
+                    {
+                        type: 'msg',
+                        sender: 'FSxN',
+                        nastyDraft: 'Imagine bragging about basic snapshots in 2026, couldn’t be me 💀',
+                        text: 'Did somebody say snapshots, clones, and storage efficiency? 👀✨',
+                        delay: 1050,
+                        sfx: 'pop'
+                    },
+                    {
+                        type: 'msg',
+                        sender: 'FSxZ',
+                        text: 'Oh great, the unc with 20+ years of enterprise ONTAP experience showed up. 💀',
+                        delay: 1500,
+                        sfx: 'pop'
+                    },
+                    {
+                        type: 'msg',
+                        sender: 'FSxN',
+                        nastyDraft: 'Call me unc again and watch me deduplicate your whole personality 💅',
+                        text: 'Aging like fine wine, bestie. 🍷 Still carrying mission-critical workloads effortlessly.',
+                        delay: 1150,
+                        sfx: 'pop'
+                    },
+                    {
+                        type: 'msg',
+                        sender: 'S3',
+                        text: 'Alright FSxN, what is the tea? You already look expensive just walking into the chat. ☕👀',
+                        delay: 1500,
+                        sfx: 'pop'
+                    },
+                    {
+                        type: 'msg',
+                        sender: 'FSxN',
+                        nastyDraft: 'Paying 3x for raw storage with zero dedup in 2026 is wild ngl 😂',
+                        text: 'First: multi-protocol. NFS, SMB, and iSCSI on the SAME data. Windows and Linux finally beating the beef allegations without duplicating files. 🤝',
+                        delay: 1350,
+                        sfx: 'pop'
+                    },
+                    {
+                        type: 'msg',
+                        sender: 'FSxW',
+                        text: 'Wait—you speak fluent SMB AND NFS?? 🤯',
+                        delay: 1150,
+                        sfx: 'pop'
+                    },
+                    {
+                        type: 'msg',
+                        sender: 'FSxN',
+                        text: 'And iSCSI. Zero side-picking required. 😌',
+                        delay: 1050,
+                        sfx: 'pop'
+                    },
+                    {
+                        type: 'msg',
+                        sender: 'EFS',
+                        text: '*nervous sweating intensifies* 😰💦',
+                        delay: 1000,
+                        sfx: 'gulp'
+                    },
+                    {
+                        type: 'msg',
+                        sender: 'FSxL',
+                        text: 'Okay Mr. Enterprise, can you actually keep up with heavy AI/GPU compute though? 🤨',
+                        delay: 1450,
+                        sfx: 'pop'
+                    },
+                    {
+                        type: 'msg',
+                        sender: 'FSxN',
+                        text: 'FlexCache + NVMe SSDs say yes—and when you are done sprinting, I tier cold data out automatically so your cloud bill does not give CFOs jump scares. 📉✨',
+                        delay: 1450,
+                        sfx: 'pop'
+                    },
+                    {
+                        type: 'msg',
+                        sender: 'FSxZ',
+                        text: 'Yeah well I have got clones and compression! 😤',
+                        delay: 1200,
+                        sfx: 'pop'
+                    },
+                    {
+                        type: 'msg',
+                        sender: 'FSxN',
+                        text: 'Cute. Watch this: instant FlexClones + deduplication + compression + compaction + SnapMirror. Let him cook. 👨‍🍳🔥',
+                        card: 'efficiency',
+                        delay: 1400,
+                        sfx: 'cha_ching'
+                    },
+                    {
+                        type: 'msg',
+                        sender: 'FSxW',
+                        text: 'Okay that is lowkey unfair. 😭',
+                        delay: 1150,
+                        sfx: 'pop'
+                    },
+                    {
+                        type: 'msg',
+                        sender: 'FSxZ',
+                        text: 'Actual hacks. Enterprise ONTAP hacks. 🚩',
+                        delay: 1150,
+                        sfx: 'pop'
+                    },
+                    {
+                        type: 'msg',
+                        sender: 'S3',
+                        text: '*sips coffee* Do not look at me, I am an object store. Put your Parquet files in my bucket and mind your business. ☕',
+                        delay: 1650,
+                        sfx: 'pop'
+                    },
+                    {
+                        type: 'msg',
+                        sender: 'FSxN',
+                        nastyDraft: 'Imagine making teams copy 50TB three times just to run an AI job couldn’t be me 🤡',
+                        text: 'Funny you mention S3. What if AI/ML and analytics engines want S3 access to the EXACT same live dataset your apps already hit over NFS or SMB? Zero bytes copied. 🧠⚡',
+                        card: 'multiprotocol',
+                        delay: 1450,
+                        sfx: 'cha_ching'
+                    },
+                    {
+                        type: 'msg',
+                        sender: 'EFS',
+                        text: 'Wait… without copying a single byte?! 😳',
+                        delay: 1100,
+                        sfx: 'pop'
+                    },
+                    {
+                        type: 'msg',
+                        sender: 'FSxL',
+                        text: 'Hold up. If ML pipelines read it via S3 while apps write via NFS/SMB, where is my dramatic "copying 50TB to scratch" montage?! 😭',
+                        delay: 1900,
+                        sfx: 'pop'
+                    },
+                    {
+                        type: 'msg',
+                        sender: 'FSxN',
+                        text: 'Cancelled, bestie. GPUs get fed faster, analytics skip ETL detours, and nobody explains why there are 3 out-of-sync copies. Major W. 🏆',
+                        delay: 1400,
+                        sfx: 'pop'
+                    },
+                    {
+                        type: 'msg',
+                        sender: 'EBS',
+                        text: '*still staring at his single EC2 instance* …Can I get an S3 endpoint too? 🥺',
+                        delay: 1450,
+                        sfx: 'sad_trombone'
+                    },
+                    {
+                        type: 'msg',
+                        sender: 'FSxN',
+                        nastyDraft: 'Bro you are literally glued to one EC2 instance, pipe down 💀',
+                        text: 'Buddy, you are bolted to one VM and crushing that boot volume. Sit back and enjoy the view. 👑',
+                        delay: 1250,
+                        sfx: 'pop'
+                    },
+                    {
+                        type: 'msg',
+                        sender: 'S3',
+                        text: 'Look, we all have our place in the architecture. S3 for the lake, EBS for block, EFS for simple Linux shares, FSxW for Windows, FSxL for HPC speed, FSxZ for OpenZFS fans…',
+                        delay: 1900,
+                        sfx: 'pop'
+                    },
+                    {
+                        type: 'msg',
+                        sender: 'FSxN',
+                        text: '…and FSxN when you want true multiprotocol—NFS, SMB, and S3 on the same data—so AI, ML, and analytics can feast without building a data-copying museum first. 🍽️✨',
+                        delay: 1450,
+                        sfx: 'vip_sting'
+                    },
+                    {
+                        type: 'msg',
+                        sender: 'FSxW',
+                        text: 'Alright, wrap it up before we turn this chat into a re:Invent keynote. 😴',
+                        delay: 1350,
+                        sfx: 'cricket'
+                    },
+                    {
+                        type: 'msg',
+                        sender: 'FSxN',
+                        text: 'Bet. Ping me when your storage bill—or your AI pipeline—starts acting sus. 😎',
+                        delay: 1300,
+                        sfx: 'bass_drop'
+                    }
+                ];
+
+                /* ======================================================================
+                   3. STATE & DOM REFERENCES
+                   ====================================================================== */
+                var SPEEDS = [0.5, 0.75, 1.0, 1.25, 1.5, 2.0];
+                var speedIndex = 2;
+                var speedMultiplier = 1.0;
+
+                var currentIndex = 0;
+                var isPlaying = true;
+                var isDark = false;
+                var isCleanUI = false;
+                var showGuides = false;
+                var bgmOn = true;
+                var sfxOn = true;
+                var membersLabel = '7 online • S3, EBS, EFS, FSxW, FSxL, FSxZ, FSxN';
+
+                var stepTimer = null;
+                var inputAnimTimer = null;
+                var renderedHistory = [];
+
+                var inputState = {
+                    active: false,
+                    text: '',
+                    isNasty: false
+                };
+
+                var audioCtx = null;
+                var masterGain = null;
+                var bgmGain = null;
+                var sfxGain = null;
+                var mediaDest = null;
+                var bgmInterval = null;
+                var bgmStep = 0;
+                var bgmStyle = 'quirky';
+
+                var isExporting = false;
+                var mediaRecorder = null;
+                var recordedChunks = [];
+                var exportRafId = null;
+                var exportCanvas = null;
+                var exportCtx = null;
+
+                var chatRegion = document.getElementById('chat-region');
+                var chatMessages = document.getElementById('chat-messages');
+                var headerSubtitle = document.getElementById('header-subtitle');
+                var typingBar = document.getElementById('typing-bar');
+                var typingAvatar = document.getElementById('typing-avatar');
+                var typingLabel = document.getElementById('typing-label');
+                var inputBox = document.getElementById('input-box');
+                var inputEmoji = document.getElementById('input-emoji');
+                var inputText = document.getElementById('input-text');
+                var inputIcons = document.getElementById('input-icons');
+                var sendCircle = document.getElementById('send-circle');
+                var micSvg = document.getElementById('mic-svg');
+                var sendSvg = document.getElementById('send-svg');
+                var progressFill = document.getElementById('progress-fill');
+                var recordingToast = document.getElementById('recording-toast');
+                var recordingToastText = document.getElementById('recording-toast-text');
+                var safeZoneOverlay = document.getElementById('safe-zone-overlay');
+                var controlsBar = document.getElementById('controls-bar');
+                var exitCleanBtn = document.getElementById('exit-clean-btn');
+                var audioHint = document.getElementById('audio-hint');
+
+                var btnPlay = document.getElementById('btn-play');
+                var playIcon = document.getElementById('play-icon');
+                var playLabel = document.getElementById('play-label');
+                var btnRestart = document.getElementById('btn-restart');
+                var btnSpeed = document.getElementById('btn-speed');
+                var btnBgm = document.getElementById('btn-bgm');
+                var btnSfx = document.getElementById('btn-sfx');
+                var btnTheme = document.getElementById('btn-theme');
+                var btnGuides = document.getElementById('btn-guides');
+                var btnClean = document.getElementById('btn-clean');
+                var btnExport = document.getElementById('btn-export');
+                var exportIcon = document.getElementById('export-icon');
+                var exportLabel = document.getElementById('export-label');
+
+                /* ======================================================================
+                   4. FAULT-TOLERANT WEB AUDIO ENGINE (BGM + COMEDIC SFX)
+                   ====================================================================== */
+                function initAudio() {
+                    try {
+                        if (!audioCtx) {
+                            var Ctx = window.AudioContext || window.webkitAudioContext;
+                            if (!Ctx) return;
+                            audioCtx = new Ctx();
+
+                            masterGain = audioCtx.createGain();
+                            masterGain.gain.value = 0.9;
+
+                            bgmGain = audioCtx.createGain();
+                            bgmGain.gain.value = bgmOn ? 0.2 : 0.0;
+
+                            sfxGain = audioCtx.createGain();
+                            sfxGain.gain.value = sfxOn ? 0.85 : 0.0;
+
+                            bgmGain.connect(masterGain);
+                            sfxGain.connect(masterGain);
+                            masterGain.connect(audioCtx.destination);
+
+                            if (typeof audioCtx.createMediaStreamDestination === 'function') {
+                                try {
+                                    mediaDest = audioCtx.createMediaStreamDestination();
+                                    masterGain.connect(mediaDest);
+                                } catch (e) {
+                                    mediaDest = null;
+                                }
+                            }
+                        }
+
+                        if (audioCtx.state === 'suspended') {
+                            audioCtx.resume().then(function () {
+                                if (audioHint) audioHint.classList.add('hidden');
+                                startBgm();
+                            }).catch(function () { });
+                        } else if (audioCtx.state === 'running') {
+                            if (audioHint) audioHint.classList.add('hidden');
+                            startBgm();
+                        }
+                    } catch (err) { }
+                }
+
+                function startBgm() {
+                    if (bgmInterval) return;
+                    var quirkyMelody = [523.25, 0, 659.25, 587.33, 523.25, 0, 392.00, 440.00, 493.88, 0, 523.25, 659.25, 587.33, 493.88, 392.00, 0];
+                    var quirkyBass = [130.81, 0, 196.00, 0, 146.83, 0, 196.00, 0, 164.81, 0, 196.00, 0, 130.81, 146.83, 164.81, 196.00];
+
+                    var funkMelody = [587.33, 0, 698.46, 880.00, 783.99, 0, 698.46, 587.33, 659.25, 0, 783.99, 1046.50, 880.00, 783.99, 698.46, 0];
+                    var funkBass = [146.83, 146.83, 0, 220.00, 174.61, 0, 196.00, 220.00, 130.81, 130.81, 0, 196.00, 146.83, 174.61, 196.00, 220.00];
+
+                    bgmInterval = setInterval(function () {
+                        try {
+                            if (!isPlaying || !bgmOn || !audioCtx || audioCtx.state !== 'running') return;
+                            var now = audioCtx.currentTime;
+                            var idx = bgmStep % 16;
+                            var lead = (bgmStyle === 'funk' ? funkMelody : quirkyMelody)[idx];
+                            var bass = (bgmStyle === 'funk' ? funkBass : quirkyBass)[idx];
+
+                            if (lead > 0) {
+                                var osc = audioCtx.createOscillator();
+                                var g = audioCtx.createGain();
+                                osc.type = bgmStyle === 'funk' ? 'triangle' : 'sine';
+                                osc.frequency.setValueAtTime(lead, now);
+                                g.gain.setValueAtTime(0.001, now);
+                                g.gain.linearRampToValueAtTime(0.14, now + 0.01);
+                                g.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+                                osc.connect(g);
+                                g.connect(bgmGain);
+                                osc.start(now);
+                                osc.stop(now + 0.17);
+                            }
+
+                            if (bass > 0) {
+                                var oscB = audioCtx.createOscillator();
+                                var gB = audioCtx.createGain();
+                                oscB.type = bgmStyle === 'funk' ? 'sawtooth' : 'triangle';
+                                oscB.frequency.setValueAtTime(bass, now);
+                                gB.gain.setValueAtTime(0.001, now);
+                                gB.gain.linearRampToValueAtTime(0.11, now + 0.015);
+                                gB.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+                                oscB.connect(gB);
+                                gB.connect(bgmGain);
+                                oscB.start(now);
+                                oscB.stop(now + 0.21);
+                            }
+                            bgmStep++;
+                        } catch (e) { }
+                    }, 215);
+                }
+
+                function playSfx(cue, senderKey) {
+                    if (!sfxOn) return;
+                    try {
+                        initAudio();
+                        if (!audioCtx || audioCtx.state !== 'running') return;
+                        var now = audioCtx.currentTime;
+
+                        if (cue === 'sad_trombone') {
+                            var notes = [
+                                { f: 311.13, t: 0.0, d: 0.22 },
+                                { f: 293.66, t: 0.24, d: 0.22 },
+                                { f: 277.18, t: 0.48, d: 0.22 },
+                                { f: 261.63, t: 0.72, d: 0.6, slide: 220 }
+                            ];
+                            notes.forEach(function (n) {
+                                var osc = audioCtx.createOscillator();
+                                var g = audioCtx.createGain();
+                                osc.type = 'sawtooth';
+                                osc.frequency.setValueAtTime(n.f, now + n.t);
+                                if (n.slide) osc.frequency.linearRampToValueAtTime(n.slide, now + n.t + n.d);
+                                g.gain.setValueAtTime(0.001, now + n.t);
+                                g.gain.linearRampToValueAtTime(0.14, now + n.t + 0.03);
+                                g.gain.exponentialRampToValueAtTime(0.001, now + n.t + n.d);
+                                osc.connect(g);
+                                g.connect(sfxGain);
+                                osc.start(now + n.t);
+                                osc.stop(now + n.t + n.d + 0.02);
+                            });
+                            return;
+                        }
+
+                        if (cue === 'zoom') {
+                            var oscZ = audioCtx.createOscillator();
+                            var gZ = audioCtx.createGain();
+                            oscZ.type = 'sawtooth';
+                            oscZ.frequency.setValueAtTime(220, now);
+                            oscZ.frequency.exponentialRampToValueAtTime(1400, now + 0.16);
+                            oscZ.frequency.exponentialRampToValueAtTime(180, now + 0.42);
+                            gZ.gain.setValueAtTime(0.001, now);
+                            gZ.gain.linearRampToValueAtTime(0.16, now + 0.1);
+                            gZ.gain.exponentialRampToValueAtTime(0.001, now + 0.43);
+                            oscZ.connect(gZ);
+                            gZ.connect(sfxGain);
+                            oscZ.start(now);
+                            oscZ.stop(now + 0.44);
+                            return;
+                        }
+
+                        if (cue === 'vip_sting') {
+                            [293.66, 369.99, 440.00, 587.33].forEach(function (freq, i) {
+                                var osc = audioCtx.createOscillator();
+                                var g = audioCtx.createGain();
+                                osc.type = 'sawtooth';
+                                osc.frequency.setValueAtTime(freq, now + i * 0.035);
+                                g.gain.setValueAtTime(0.001, now + i * 0.035);
+                                g.gain.linearRampToValueAtTime(0.1, now + i * 0.035 + 0.03);
+                                g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.035 + 0.45);
+                                osc.connect(g);
+                                g.connect(sfxGain);
+                                osc.start(now + i * 0.035);
+                                osc.stop(now + i * 0.035 + 0.46);
+                            });
+                            return;
+                        }
+
+                        if (cue === 'cha_ching') {
+                            [987.77, 1318.51, 1975.53].forEach(function (freq, i) {
+                                var osc = audioCtx.createOscillator();
+                                var g = audioCtx.createGain();
+                                osc.type = 'sine';
+                                osc.frequency.setValueAtTime(freq, now + i * 0.07);
+                                g.gain.setValueAtTime(0.001, now + i * 0.07);
+                                g.gain.linearRampToValueAtTime(0.2, now + i * 0.07 + 0.01);
+                                g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.07 + 0.45);
+                                osc.connect(g);
+                                g.connect(sfxGain);
+                                osc.start(now + i * 0.07);
+                                osc.stop(now + i * 0.07 + 0.46);
+                            });
+                            return;
+                        }
+
+                        if (cue === 'cricket') {
+                            for (var c = 0; c < 4; c++) {
+                                var t = now + c * 0.065;
+                                var oscC = audioCtx.createOscillator();
+                                var gC = audioCtx.createGain();
+                                oscC.type = 'sine';
+                                oscC.frequency.setValueAtTime(4200, t);
+                                oscC.frequency.linearRampToValueAtTime(4550, t + 0.04);
+                                gC.gain.setValueAtTime(0.001, t);
+                                gC.gain.linearRampToValueAtTime(0.08, t + 0.01);
+                                gC.gain.exponentialRampToValueAtTime(0.001, t + 0.05);
+                                oscC.connect(gC);
+                                gC.connect(sfxGain);
+                                oscC.start(t);
+                                oscC.stop(t + 0.055);
+                            }
+                            return;
+                        }
+
+                        if (cue === 'bass_drop') {
+                            var oscD = audioCtx.createOscillator();
+                            var gD = audioCtx.createGain();
+                            oscD.type = 'sine';
+                            oscD.frequency.setValueAtTime(160, now);
+                            oscD.frequency.exponentialRampToValueAtTime(42, now + 0.55);
+                            gD.gain.setValueAtTime(0.001, now);
+                            gD.gain.linearRampToValueAtTime(0.32, now + 0.02);
+                            gD.gain.exponentialRampToValueAtTime(0.001, now + 0.6);
+                            oscD.connect(gD);
+                            gD.connect(sfxGain);
+                            oscD.start(now);
+                            oscD.stop(now + 0.62);
+                            return;
+                        }
+
+                        if (cue === 'gulp') {
+                            var oscG = audioCtx.createOscillator();
+                            var gG = audioCtx.createGain();
+                            oscG.type = 'sine';
+                            oscG.frequency.setValueAtTime(260, now);
+                            oscG.frequency.exponentialRampToValueAtTime(620, now + 0.08);
+                            oscG.frequency.exponentialRampToValueAtTime(210, now + 0.18);
+                            gG.gain.setValueAtTime(0.001, now);
+                            gG.gain.linearRampToValueAtTime(0.18, now + 0.02);
+                            gG.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+                            oscG.connect(gG);
+                            gG.connect(sfxGain);
+                            oscG.start(now);
+                            oscG.stop(now + 0.21);
+                            return;
+                        }
+
+                        if (cue === 'key_tick' || cue === 'backspace_tick') {
+                            var oscK = audioCtx.createOscillator();
+                            var gK = audioCtx.createGain();
+                            oscK.type = cue === 'key_tick' ? 'triangle' : 'sine';
+                            oscK.frequency.setValueAtTime(cue === 'key_tick' ? 780 : 410, now);
+                            oscK.frequency.exponentialRampToValueAtTime(210, now + 0.018);
+                            gK.gain.setValueAtTime(0.001, now);
+                            gK.gain.linearRampToValueAtTime(0.045, now + 0.003);
+                            gK.gain.exponentialRampToValueAtTime(0.001, now + 0.02);
+                            oscK.connect(gK);
+                            gK.connect(sfxGain);
+                            oscK.start(now);
+                            oscK.stop(now + 0.022);
+                            return;
+                        }
+
+                        var oscP = audioCtx.createOscillator();
+                        var gP = audioCtx.createGain();
+                        oscP.type = cue === 'join' ? 'triangle' : 'sine';
+                        var pitchMap = {
+                            FSxN: [540, 820],
+                            FSxL: [620, 960],
+                            EBS: [250, 360],
+                            S3: [460, 690],
+                            EFS: [410, 610],
+                            FSxW: [380, 560],
+                            FSxZ: [430, 640]
+                        };
+                        var pair = pitchMap[senderKey] || [440, 660];
+                        oscP.frequency.setValueAtTime(pair[0], now);
+                        oscP.frequency.exponentialRampToValueAtTime(pair[1], now + 0.075);
+                        gP.gain.setValueAtTime(0.001, now);
+                        gP.gain.linearRampToValueAtTime(0.14, now + 0.01);
+                        gP.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+                        oscP.connect(gP);
+                        gP.connect(sfxGain);
+                        oscP.start(now);
+                        oscP.stop(now + 0.095);
+                    } catch (err) { }
+                }
+
+                /* ======================================================================
+                   5. TYPING INDICATORS & FSxN LIVE INPUT BOX TYPING / BACKSPACING
+                   ====================================================================== */
+                function getMockTimestamp(idx) {
+                    var mins = 12 + Math.floor(idx / 3);
+                    return '10:' + (mins < 10 ? '0' + mins : mins) + ' AM';
+                }
+
+                function showOtherTyping(senderKey) {
+                    var ch = CHARACTERS[senderKey];
+                    if (!ch) {
+                        hideOtherTyping();
+                        return;
+                    }
+                    typingAvatar.textContent = ch.badge;
+                    typingAvatar.style.backgroundColor = ch.color;
+                    typingLabel.textContent = ch.badge + ' is typing';
+                    typingBar.classList.remove('hidden');
+                    chatMessages.appendChild(typingBar);
+                    chatMessages.scrollTop = chatMessages.scrollHeight;
+
+                    headerSubtitle.textContent = ch.badge + ' is typing...';
+                    headerSubtitle.classList.add('typing-highlight');
+                }
+
+                function hideOtherTyping() {
+                    typingBar.classList.add('hidden');
+                    headerSubtitle.textContent = membersLabel;
+                    headerSubtitle.classList.remove('typing-highlight');
+                }
+
+                function setInputBoxState(active, text, isNasty) {
+                    inputState = { active: active, text: text, isNasty: Boolean(isNasty) };
+
+                    inputBox.classList.remove('draft-savage', 'draft-polite');
+                    sendCircle.classList.remove('savage', 'polite');
+
+                    if (!active) {
+                        inputEmoji.textContent = '😊';
+                        inputText.className = 'input-text';
+                        inputText.textContent = 'Message AWS STORAGE ONLY...';
+                        inputIcons.classList.remove('hidden');
+                        micSvg.classList.remove('hidden');
+                        sendSvg.classList.add('hidden');
+                        headerSubtitle.textContent = membersLabel;
+                        headerSubtitle.classList.remove('typing-highlight');
+                        return;
+                    }
+
+                    headerSubtitle.textContent = 'FSxN is typing...';
+                    headerSubtitle.classList.add('typing-highlight');
+
+                    inputIcons.classList.add('hidden');
+                    micSvg.classList.add('hidden');
+                    sendSvg.classList.remove('hidden');
+
+                    if (isNasty) {
+                        inputBox.classList.add('draft-savage');
+                        sendCircle.classList.add('savage');
+                        inputEmoji.textContent = '😈';
+                        inputText.className = 'input-text active-savage';
+                    } else {
+                        inputBox.classList.add('draft-polite');
+                        sendCircle.classList.add('polite');
+                        inputEmoji.textContent = '😇';
+                        inputText.className = 'input-text active-polite';
+                    }
+
+                    inputText.textContent = text;
+                    var caret = document.createElement('span');
+                    caret.className = 'cursor-caret' + (isNasty ? ' savage' : '');
+                    inputText.appendChild(caret);
+                }
+
+                function runFsxnInputAnimation(step, doneCallback) {
+                    clearTimeout(inputAnimTimer);
+                    hideOtherTyping();
+
+                    var politeStr = step.text || '';
+                    var nastyStr = step.nastyDraft || '';
+                    var stage = nastyStr ? 'type_nasty' : 'type_polite';
+                    var pos = 0;
+
+                    var typeInterval = Math.max(14, Math.round(25 / speedMultiplier));
+                    var delInterval = Math.max(7, Math.round(12 / speedMultiplier));
+                    var readPause = Math.max(320, Math.round(680 / speedMultiplier));
+
+                    function stepChar() {
+                        if (!isPlaying) {
+                            inputAnimTimer = setTimeout(stepChar, 80);
+                            return;
+                        }
+
+                        if (stage === 'type_nasty') {
+                            pos++;
+                            setInputBoxState(true, nastyStr.slice(0, pos), true);
+                            if (pos % 2 === 0) playSfx('key_tick', 'FSxN');
+
+                            if (pos < nastyStr.length) {
+                                inputAnimTimer = setTimeout(stepChar, typeInterval);
+                            } else {
+                                stage = 'pause_nasty';
+                                inputAnimTimer = setTimeout(stepChar, readPause);
+                            }
+                        } else if (stage === 'pause_nasty') {
+                            stage = 'delete_nasty';
+                            inputAnimTimer = setTimeout(stepChar, delInterval);
+                        } else if (stage === 'delete_nasty') {
+                            pos = Math.max(0, pos - 2);
+                            setInputBoxState(true, nastyStr.slice(0, pos), true);
+                            if (pos % 4 === 0) playSfx('backspace_tick', 'FSxN');
+
+                            if (pos > 0) {
+                                inputAnimTimer = setTimeout(stepChar, delInterval);
+                            } else {
+                                stage = 'switch_polite';
+                                setInputBoxState(true, '', false);
+                                inputAnimTimer = setTimeout(stepChar, Math.max(150, Math.round(260 / speedMultiplier)));
+                            }
+                        } else if (stage === 'switch_polite') {
+                            stage = 'type_polite';
+                            pos = 0;
+                            inputAnimTimer = setTimeout(stepChar, typeInterval);
+                        } else if (stage === 'type_polite') {
+                            pos++;
+                            setInputBoxState(true, politeStr.slice(0, pos), false);
+                            if (pos % 2 === 0) playSfx('key_tick', 'FSxN');
+
+                            if (pos < politeStr.length) {
+                                inputAnimTimer = setTimeout(stepChar, typeInterval);
+                            } else {
+                                inputAnimTimer = setTimeout(function () {
+                                    setInputBoxState(false, '', false);
+                                    doneCallback();
+                                }, Math.max(140, Math.round(250 / speedMultiplier)));
+                            }
+                        }
+                    }
+
+                    stepChar();
+                }
+
+                /* ======================================================================
+                   6. RENDERING CHAT BUBBLES & VISUAL FLEX CARDS
+                   ====================================================================== */
+                function appendStepToDom(step, index, silent) {
+                    var timeStr = getMockTimestamp(index);
+                    renderedHistory.push({ step: step, index: index, timeStr: timeStr });
+
+                    if (step.shiftBgm) {
+                        bgmStyle = step.shiftBgm;
+                    }
+
+                    if (step.type === 'system') {
+                        if (step.membersText) {
+                            membersLabel = step.membersText;
+                            headerSubtitle.textContent = membersLabel;
+                        }
+
+                        var sysRow = document.createElement('div');
+                        sysRow.className = 'system-row';
+
+                        var pill = document.createElement('div');
+                        pill.className = 'system-pill' + (step.heroJoin ? ' hero-join' : '');
+                        pill.textContent = (step.heroJoin ? '⚡ ' : '') + step.text;
+
+                        sysRow.appendChild(pill);
+                        chatMessages.appendChild(sysRow);
+                        if (!silent) playSfx(step.sfx || 'join', '');
+                    } else if (step.type === 'msg') {
+                        var ch = CHARACTERS[step.sender];
+                        var isRight = ch.align === 'right';
+
+                        var row = document.createElement('div');
+                        row.className = 'msg-row ' + (isRight ? 'right' : 'left');
+
+                        var avatar = document.createElement('div');
+                        avatar.className = 'avatar' + (isRight ? ' hero-ring' : '');
+                        avatar.style.backgroundColor = ch.color;
+                        avatar.textContent = ch.badge;
+
+                        var bubble = document.createElement('div');
+                        bubble.className = 'bubble';
+
+                        var headerLine = document.createElement('div');
+                        headerLine.className = 'bubble-header';
+
+                        var nameSpan = document.createElement('span');
+                        nameSpan.className = 'sender-name';
+                        nameSpan.style.color = isDark ? ch.nameDark : ch.nameLight;
+                        nameSpan.textContent = ch.name;
+                        headerLine.appendChild(nameSpan);
+
+                        if (isRight) {
+                            var tag = document.createElement('span');
+                            tag.className = 'ontap-badge';
+                            tag.textContent = 'ONTAP';
+                            headerLine.appendChild(tag);
+                        }
+
+                        var textDiv = document.createElement('div');
+                        textDiv.className = 'bubble-text';
+                        textDiv.textContent = step.text;
+
+                        var metaDiv = document.createElement('div');
+                        metaDiv.className = 'bubble-meta';
+                        metaDiv.innerHTML = '<span>' + timeStr + '</span>' + (isRight ? '<span class="read-ticks">✓✓</span>' : '');
+
+                        bubble.appendChild(headerLine);
+                        bubble.appendChild(textDiv);
+                        bubble.appendChild(metaDiv);
+
+                        if (isRight) {
+                            row.appendChild(bubble);
+                            row.appendChild(avatar);
+                        } else {
+                            row.appendChild(avatar);
+                            row.appendChild(bubble);
+                        }
+
+                        chatMessages.appendChild(row);
+
+                        if (step.card === 'efficiency') {
+                            appendEfficiencyCard(timeStr);
+                        } else if (step.card === 'multiprotocol') {
+                            appendMultiprotocolCard(timeStr);
+                        }
+
+                        if (!silent) playSfx(step.sfx || 'pop', step.sender);
+                    }
+
+                    chatMessages.scrollTop = chatMessages.scrollHeight;
+
+                    var pct = Math.min(100, Math.round(((index + 1) / SCRIPT.length) * 100));
+                    progressFill.style.width = pct + '%';
+                }
+
+                function appendEfficiencyCard(timeStr) {
+                    var ch = CHARACTERS.FSxN;
+                    var row = document.createElement('div');
+                    row.className = 'msg-row right';
+
+                    var avatar = document.createElement('div');
+                    avatar.className = 'avatar hero-ring';
+                    avatar.style.backgroundColor = ch.color;
+                    avatar.textContent = ch.badge;
+
+                    var card = document.createElement('div');
+                    card.className = 'visual-card';
+                    card.innerHTML =
+                        '<div class="card-top">' +
+                        '<span class="card-title">📊 ONTAP Storage Efficiency</span>' +
+                        '<span class="card-pill">FSxN</span>' +
+                        '</div>' +
+                        '<div class="bar-group">' +
+                        '<div class="bar-labels">' +
+                        '<span>10x Logical Dataset (FlexClone)</span>' +
+                        '<span style="color:#fbbf24;">100 TB</span>' +
+                        '</div>' +
+                        '<div class="bar-track"><div class="bar-fill-logical"></div></div>' +
+                        '</div>' +
+                        '<div class="bar-group">' +
+                        '<div class="bar-labels">' +
+                        '<span>1x Actual Physical Footprint</span>' +
+                        '<span style="color:#34d399;">~14 TB (-86%)</span>' +
+                        '</div>' +
+                        '<div class="bar-track"><div class="bar-fill-physical"></div></div>' +
+                        '</div>' +
+                        '<div class="tag-row">' +
+                        '<span class="mini-tag">FlexClone</span>' +
+                        '<span class="mini-tag">Dedup</span>' +
+                        '<span class="mini-tag">Compression</span>' +
+                        '<span class="mini-tag">Compaction</span>' +
+                        '</div>' +
+                        '<div class="bubble-meta" style="color:#94a3b8;margin-top:4px;">' +
+                        '<span>' + timeStr + '</span><span class="read-ticks">✓✓</span>' +
+                        '</div>';
+
+                    row.appendChild(card);
+                    row.appendChild(avatar);
+                    chatMessages.appendChild(row);
+                }
+
+                function appendMultiprotocolCard(timeStr) {
+                    var ch = CHARACTERS.FSxN;
+                    var row = document.createElement('div');
+                    row.className = 'msg-row right';
+
+                    var avatar = document.createElement('div');
+                    avatar.className = 'avatar hero-ring';
+                    avatar.style.backgroundColor = ch.color;
+                    avatar.textContent = ch.badge;
+
+                    var card = document.createElement('div');
+                    card.className = 'visual-card';
+                    card.innerHTML =
+                        '<div class="card-top">' +
+                        '<span class="card-title">🚀 True Multiprotocol Access</span>' +
+                        '<span class="card-pill">ZERO COPIES</span>' +
+                        '</div>' +
+                        '<div class="proto-grid">' +
+                        '<div class="proto-box"><div class="proto-name" style="color:#34d399;">NFS</div><div class="proto-desc">Linux Apps</div></div>' +
+                        '<div class="proto-box"><div class="proto-name" style="color:#38bdf8;">SMB</div><div class="proto-desc">Windows AD</div></div>' +
+                        '<div class="proto-box"><div class="proto-name" style="color:#fbbf24;">S3 API</div><div class="proto-desc">AI / ML &amp; BI</div></div>' +
+                        '</div>' +
+                        '<div class="proto-arrow">⬇ &nbsp; ONE LIVE DATASET &nbsp; ⬇</div>' +
+                        '<div class="proto-core">Zero-Copy AI/ML &amp; Analytics Ready</div>' +
+                        '<div class="bubble-meta" style="color:#94a3b8;margin-top:4px;">' +
+                        '<span>' + timeStr + '</span><span class="read-ticks">✓✓</span>' +
+                        '</div>';
+
+                    row.appendChild(card);
+                    row.appendChild(avatar);
+                    chatMessages.appendChild(row);
+                }
+
+                /* ======================================================================
+                   7. PLAYBACK SCHEDULER & SYNCHRONOUS FRAME-1 RENDER
+                   ====================================================================== */
+                function renderInitialFrameSynchronously() {
+                    appendStepToDom(SCRIPT[0], 0, true);
+                    appendStepToDom(SCRIPT[1], 1, true);
+                    currentIndex = 2;
+                }
+
+                function scheduleNext() {
+                    if (!isPlaying) return;
+
+                    if (currentIndex >= SCRIPT.length) {
+                        hideOtherTyping();
+                        setInputBoxState(false, '', false);
+                        isPlaying = false;
+                        updatePlayButtonUI();
+                        if (isExporting) {
+                            setTimeout(function () {
+                                if (isExporting) stopExport();
+                            }, 1100);
+                        }
+                        return;
+                    }
+
+                    var step = SCRIPT[currentIndex];
+                    var waitMs = Math.max(320, Math.round(step.delay / speedMultiplier));
+
+                    if (step.sender === 'FSxN' && step.type === 'msg') {
+                        hideOtherTyping();
+                        stepTimer = setTimeout(function () {
+                            if (!isPlaying) return;
+                            runFsxnInputAnimation(step, function () {
+                                appendStepToDom(step, currentIndex, false);
+                                currentIndex++;
+                                scheduleNext();
+                            });
+                        }, Math.max(180, Math.round(350 / speedMultiplier)));
+                        return;
+                    }
+
+                    if (step.sender) {
+                        showOtherTyping(step.sender);
+                    } else {
+                        hideOtherTyping();
+                    }
+
+                    stepTimer = setTimeout(function () {
+                        hideOtherTyping();
+                        appendStepToDom(step, currentIndex, false);
+                        currentIndex++;
+                        scheduleNext();
+                    }, waitMs);
+                }
+
+                function updatePlayButtonUI() {
+                    if (isPlaying) {
+                        playIcon.textContent = '⏸';
+                        playLabel.textContent = 'Pause';
+                    } else {
+                        playIcon.textContent = '▶';
+                        playLabel.textContent = currentIndex >= SCRIPT.length ? 'Replay' : 'Play';
+                    }
+                }
+
+                function handlePlayPause() {
+                    initAudio();
+                    if (currentIndex >= SCRIPT.length) {
+                        handleRestart();
+                        return;
+                    }
+                    isPlaying = !isPlaying;
+                    updatePlayButtonUI();
+                    if (isPlaying) {
+                        if (!inputState.active) scheduleNext();
+                    } else {
+                        clearTimeout(stepTimer);
+                        hideOtherTyping();
+                    }
+                }
+
+                function handleRestart() {
+                    initAudio();
+                    clearTimeout(stepTimer);
+                    clearTimeout(inputAnimTimer);
+                    hideOtherTyping();
+                    setInputBoxState(false, '', false);
+                    chatMessages.innerHTML = '';
+                    chatMessages.appendChild(typingBar);
+                    renderedHistory = [];
+                    currentIndex = 0;
+                    bgmStyle = 'quirky';
+                    bgmStep = 0;
+                    membersLabel = '5 online • S3, EBS, EFS, FSxW, FSxL';
+                    headerSubtitle.textContent = membersLabel;
+                    progressFill.style.width = '0%';
+
+                    renderInitialFrameSynchronously();
+                    playSfx('pop', 'S3');
+                    isPlaying = true;
+                    updatePlayButtonUI();
+                    scheduleNext();
+                }
+
+                function handleSpeedCycle() {
+                    speedIndex = (speedIndex + 1) % SPEEDS.length;
+                    speedMultiplier = SPEEDS[speedIndex];
+                    btnSpeed.textContent = speedMultiplier.toFixed(2).replace(/\.00$/, '.0') + 'x';
+                    if (isPlaying && currentIndex < SCRIPT.length && !inputState.active) {
+                        clearTimeout(stepTimer);
+                        scheduleNext();
+                    }
+                }
+
+                function handleBgmToggle() {
+                    initAudio();
+                    bgmOn = !bgmOn;
+                    if (bgmGain && audioCtx) {
+                        try {
+                            bgmGain.gain.setTargetAtTime(bgmOn ? 0.2 : 0.0, audioCtx.currentTime, 0.04);
+                        } catch (e) { }
+                    }
+                    btnBgm.className = 'ctrl-btn ' + (bgmOn ? 'active-amber' : 'muted');
+                    btnBgm.textContent = bgmOn ? '🎵 BGM' : '🔇 BGM';
+                }
+
+                function handleSfxToggle() {
+                    initAudio();
+                    sfxOn = !sfxOn;
+                    if (sfxGain && audioCtx) {
+                        try {
+                            sfxGain.gain.setTargetAtTime(sfxOn ? 0.85 : 0.0, audioCtx.currentTime, 0.04);
+                        } catch (e) { }
+                    }
+                    btnSfx.className = 'ctrl-btn ' + (sfxOn ? 'active-green' : 'muted');
+                    btnSfx.textContent = sfxOn ? '🔊 SFX' : '🔇 SFX';
+                }
+
+                function handleThemeToggle() {
+                    isDark = !isDark;
+                    if (isDark) {
+                        chatRegion.classList.add('dark-mode');
+                        btnTheme.textContent = '☀️ Light';
+                    } else {
+                        chatRegion.classList.remove('dark-mode');
+                        btnTheme.textContent = '🌙 Dark';
+                    }
+                    var names = chatMessages.querySelectorAll('.sender-name');
+                    names.forEach(function (el) {
+                        var entry = Object.values(CHARACTERS).find(function (c) { return c.name === el.textContent; });
+                        if (entry) el.style.color = isDark ? entry.nameDark : entry.nameLight;
+                    });
+                }
+
+                function handleGuidesToggle() {
+                    showGuides = !showGuides;
+                    if (showGuides) {
+                        safeZoneOverlay.classList.remove('hidden');
+                        btnGuides.classList.add('active-amber');
+                    } else {
+                        safeZoneOverlay.classList.add('hidden');
+                        btnGuides.classList.remove('active-amber');
+                    }
+                }
+
+                function handleCleanToggle() {
+                    isCleanUI = !isCleanUI;
+                    if (isCleanUI) {
+                        controlsBar.classList.add('hidden');
+                        exitCleanBtn.classList.remove('hidden');
+                        safeZoneOverlay.classList.add('hidden');
+                    } else {
+                        controlsBar.classList.remove('hidden');
+                        exitCleanBtn.classList.add('hidden');
+                        if (showGuides) safeZoneOverlay.classList.remove('hidden');
+                    }
+                }
+
+                /* ======================================================================
+                   8. PURE CANVAS 720x1280 VIDEO EXPORTER (.WEBM)
+                   ====================================================================== */
+                function drawRoundedBox(ctx, x, y, w, h, r, fill, stroke) {
+                    ctx.beginPath();
+                    ctx.moveTo(x + r, y);
+                    ctx.lineTo(x + w - r, y);
+                    ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+                    ctx.lineTo(x + w, y + h - r);
+                    ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+                    ctx.lineTo(x + r, y + h);
+                    ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+                    ctx.lineTo(x, y + r);
+                    ctx.quadraticCurveTo(x, y, x + r, y);
+                    ctx.closePath();
+                    if (fill) ctx.fill();
+                    if (stroke) ctx.stroke();
+                }
+
+                function wrapCanvasText(ctx, text, maxW) {
+                    var words = text.split(' ');
+                    var lines = [];
+                    var line = '';
+                    for (var i = 0; i < words.length; i++) {
+                        var test = line ? line + ' ' + words[i] : words[i];
+                        if (ctx.measureText(test).width > maxW && line) {
+                            lines.push(line);
+                            line = words[i];
+                        } else {
+                            line = test;
+                        }
+                    }
+                    if (line) lines.push(line);
+                    return lines;
+                }
+
+                function renderCanvasFrame() {
+                    if (!exportCtx || !exportCanvas) return;
+                    var ctx = exportCtx;
+                    var W = exportCanvas.width;  // 720
+                    var H = exportCanvas.height; // 1280
+
+                    // Built-in LinkedIn Mobile Safe Zones inside 720x1280 frame
+                    var safeBottomH = 192; // ~15% reserved bottom footer
+                    var safeRightPad = 64; // ~9% reserved right action-button margin
+                    var chatAreaBottom = H - safeBottomH; // 1088
+
+                    ctx.fillStyle = isDark ? '#0b141a' : '#efeae2';
+                    ctx.fillRect(0, 0, W, chatAreaBottom);
+
+                    // Top Meme Header
+                    ctx.fillStyle = '#0f172a';
+                    ctx.fillRect(0, 0, W, 102);
+                    ctx.fillStyle = '#ffffff';
+                    ctx.font = '900 22px -apple-system, BlinkMacSystemFont, sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.fillText('AWS STORAGE IN 2026: NO CAP, JUST IOPS 💀', W / 2, 43);
+
+                    ctx.fillStyle = '#0067c5';
+                    drawRoundedBox(ctx, W / 2 - 205, 58, 410, 28, 14, true, false);
+                    ctx.fillStyle = '#f0f9ff';
+                    ctx.font = '800 13px -apple-system, BlinkMacSystemFont, sans-serif';
+                    ctx.fillText('WHO ACTUALLY CARRIES THE SQUAD? 👀', W / 2, 77);
+
+                    // Chat App Header
+                    ctx.fillStyle = isDark ? '#202c33' : '#075e54';
+                    ctx.fillRect(0, 102, W, 72);
+                    ctx.fillStyle = '#0f172a';
+                    ctx.beginPath();
+                    ctx.arc(46, 138, 22, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.strokeStyle = '#22d3ee';
+                    ctx.lineWidth = 3;
+                    ctx.stroke();
+                    ctx.fillStyle = '#ffffff';
+                    ctx.font = '900 13.5px -apple-system, BlinkMacSystemFont, sans-serif';
+                    ctx.fillText('AWS', 46, 143);
+
+                    ctx.textAlign = 'left';
+                    ctx.fillStyle = '#ffffff';
+                    ctx.font = '800 19px -apple-system, BlinkMacSystemFont, sans-serif';
+                    ctx.fillText('AWS STORAGE ONLY', 80, 134);
+                    ctx.fillStyle = '#a7f3d0';
+                    ctx.font = '600 13px -apple-system, BlinkMacSystemFont, sans-serif';
+                    ctx.fillText(headerSubtitle.textContent, 80, 156);
+
+                    // Message Feed Layout
+                    var footH = 82;
+                    var footTop = chatAreaBottom - footH; // 890
+                    var topY = 182;
+                    var botY = footTop - 8;
+                    var viewH = botY - topY;
+                    var activeW = W - safeRightPad; // 656
+                    var bubbleMaxW = 445;
+                    var gap = 14;
+
+                    ctx.font = '500 18px -apple-system, BlinkMacSystemFont, sans-serif';
+                    var items = renderedHistory.map(function (entry) {
+                        var s = entry.step;
+                        if (s.type === 'system') return { entry: entry, h: 38 };
+                        var lines = wrapCanvasText(ctx, s.text, bubbleMaxW - 34);
+                        var msgH = 40 + lines.length * 23 + 20;
+                        var cardH = s.card ? 190 : 0;
+                        return { entry: entry, h: msgH + cardH, msgH: msgH, lines: lines };
+                    });
+
+                    var totalH = 0;
+                    items.forEach(function (it) { totalH += it.h + gap; });
+                    var showTypingInCanvas = !typingBar.classList.contains('hidden');
+                    if (showTypingInCanvas) {
+                        totalH += 44;
+                    }
+                    var yCursor = totalH > viewH ? (botY - totalH) : (topY + 8);
+
+                    ctx.save();
+                    ctx.beginPath();
+                    ctx.rect(0, topY - 4, W, viewH + 4);
+                    ctx.clip();
+
+                    items.forEach(function (it) {
+                        var s = it.entry.step;
+                        if (yCursor + it.h >= topY - 40 && yCursor <= botY + 20) {
+                            if (s.type === 'system') {
+                                var pw = Math.min(activeW - 40, s.text.length * 9.2 + 54);
+                                var px = (activeW - pw) / 2;
+                                ctx.fillStyle = s.heroJoin ? '#0067c5' : (isDark ? '#182229' : '#e1f3fb');
+                                drawRoundedBox(ctx, px, yCursor + 3, pw, 32, 16, true, false);
+                                ctx.fillStyle = s.heroJoin ? '#ffffff' : (isDark ? '#cbd5e1' : '#334155');
+                                ctx.font = '700 14.5px -apple-system, BlinkMacSystemFont, sans-serif';
+                                ctx.textAlign = 'center';
+                                ctx.fillText((s.heroJoin ? '⚡ ' : '') + s.text, activeW / 2, yCursor + 24);
+                            } else {
+                                var ch = CHARACTERS[s.sender];
+                                var isRight = ch.align === 'right';
+                                ctx.font = '500 18px -apple-system, BlinkMacSystemFont, sans-serif';
+                                var maxW = ctx.measureText(ch.name).width + (isRight ? 66 : 12);
+                                it.lines.forEach(function (ln) {
+                                    var w = ctx.measureText(ln).width;
+                                    if (w > maxW) maxW = w;
+                                });
+                                var bw = Math.min(bubbleMaxW, Math.max(185, maxW + 36));
+                                var bx = isRight ? (activeW - 56 - bw) : 56;
+                                var ax = isRight ? (activeW - 28) : 30;
+
+                                ctx.fillStyle = ch.color;
+                                ctx.beginPath();
+                                ctx.arc(ax, yCursor + it.msgH - 18, 18, 0, Math.PI * 2);
+                                ctx.fill();
+                                ctx.fillStyle = '#ffffff';
+                                ctx.font = '900 11px -apple-system, BlinkMacSystemFont, sans-serif';
+                                ctx.textAlign = 'center';
+                                ctx.fillText(ch.badge, ax, yCursor + it.msgH - 14);
+
+                                ctx.fillStyle = isRight
+                                    ? (isDark ? '#004a6e' : '#dcf8c6')
+                                    : (isDark ? '#202c33' : '#ffffff');
+                                drawRoundedBox(ctx, bx, yCursor, bw, it.msgH, 16, true, false);
+
+                                ctx.textAlign = 'left';
+                                ctx.fillStyle = isDark ? ch.nameDark : ch.nameLight;
+                                ctx.font = '800 14px -apple-system, BlinkMacSystemFont, sans-serif';
+                                ctx.fillText(ch.name, bx + 16, yCursor + 23);
+
+                                ctx.fillStyle = isDark ? '#f8fafc' : '#0f172a';
+                                ctx.font = '500 18px -apple-system, BlinkMacSystemFont, sans-serif';
+                                it.lines.forEach(function (ln, li) {
+                                    ctx.fillText(ln, bx + 16, yCursor + 48 + li * 23);
+                                });
+
+                                if (s.card) {
+                                    var cy = yCursor + it.msgH + 8;
+                                    var cw = 460;
+                                    var cx = activeW - 56 - cw;
+                                    ctx.fillStyle = '#0f172a';
+                                    drawRoundedBox(ctx, cx, cy, cw, 174, 16, true, false);
+                                    ctx.strokeStyle = '#22d3ee';
+                                    ctx.lineWidth = 2;
+                                    drawRoundedBox(ctx, cx, cy, cw, 174, 16, false, true);
+
+                                    ctx.textAlign = 'left';
+                                    ctx.fillStyle = '#38bdf8';
+                                    ctx.font = '800 14px -apple-system, BlinkMacSystemFont, sans-serif';
+                                    if (s.card === 'efficiency') {
+                                        ctx.fillText('📊 ONTAP STORAGE EFFICIENCY (FSxN)', cx + 15, cy + 26);
+                                        ctx.fillStyle = '#fbbf24';
+                                        ctx.fillText('10x Logical Dataset (FlexClone): 100 TB', cx + 15, cy + 58);
+                                        drawRoundedBox(ctx, cx + 15, cy + 68, cw - 30, 13, 6, true, false);
+                                        ctx.fillStyle = '#34d399';
+                                        ctx.fillText('1x Actual Physical Footprint: ~14 TB (-86%)', cx + 15, cy + 108);
+                                        drawRoundedBox(ctx, cx + 15, cy + 118, (cw - 30) * 0.14, 13, 6, true, false);
+                                        ctx.fillStyle = '#93c5fd';
+                                        ctx.fillText('FlexClone • Dedupe • Compression • Compaction', cx + 15, cy + 154);
+                                    } else {
+                                        ctx.fillText('🚀 TRUE MULTIPROTOCOL ACCESS (ZERO COPIES)', cx + 15, cy + 26);
+                                        ctx.fillStyle = '#34d399';
+                                        ctx.fillText('NFS (Linux)  +  SMB (Windows)  +  S3 API (AI/ML)', cx + 15, cy + 62);
+                                        ctx.fillStyle = '#67e8f9';
+                                        ctx.fillText('⬇  ONE LIVE DATASET — SINGLE SOURCE OF TRUTH  ⬇', cx + 15, cy + 98);
+                                        ctx.fillStyle = '#0067c5';
+                                        drawRoundedBox(ctx, cx + 15, cy + 114, cw - 30, 38, 10, true, false);
+                                        ctx.fillStyle = '#ffffff';
+                                        ctx.fillText('Zero-Copy AI/ML & Analytics Ready', cx + 26, cy + 138);
+                                    }
+                                }
+                            }
+                        }
+                        yCursor += it.h + gap;
+                    });
+
+                    ctx.restore();
+                    // Inline Typing indicator pill (positioned below last message so it never overlaps text)
+                    if (showTypingInCanvas) {
+                        var pillY = Math.min(botY - 36, yCursor + 2);
+                        ctx.fillStyle = isDark ? '#202c33' : '#ffffff';
+                        drawRoundedBox(ctx, 18, pillY, 220, 32, 16, true, false);
+                        ctx.fillStyle = isDark ? '#e2e8f0' : '#334155';
+                        ctx.font = '700 14px -apple-system, BlinkMacSystemFont, sans-serif';
+                        ctx.textAlign = 'left';
+                        ctx.fillText(typingLabel.textContent + '...', 34, pillY + 21);
+                    }
+
+                    // Bottom Input Box (elevated cleanly above LinkedIn mobile HUD)
+                    ctx.fillStyle = isDark ? '#202c33' : '#f0f2f5';
+                    ctx.fillRect(0, footTop, W, footH);
+
+                    var inputW = activeW - 76;
+                    ctx.fillStyle = inputState.active
+                        ? (inputState.isNasty ? (isDark ? '#3f151e' : '#fff1f2') : (isDark ? '#0c2d48' : '#f0f9ff'))
+                        : (isDark ? '#2a3942' : '#ffffff');
+                    drawRoundedBox(ctx, 16, footTop + 14, inputW, 52, 24, true, false);
+
+                    if (inputState.active) {
+                        ctx.strokeStyle = inputState.isNasty ? '#f43f5e' : '#0284c7';
+                        ctx.lineWidth = 3;
+                        drawRoundedBox(ctx, 16, footTop + 14, inputW, 52, 24, false, true);
+
+                        ctx.font = '700 15.5px -apple-system, BlinkMacSystemFont, sans-serif';
+                        ctx.textAlign = 'left';
+                        ctx.fillStyle = inputState.isNasty
+                            ? (isDark ? '#fda4af' : '#be123c')
+                            : (isDark ? '#f8fafc' : '#0f172a');
+
+                        var tag = inputState.isNasty ? '😈 ' : '😇 ';
+                        var str = tag + inputState.text + '|';
+                        while (ctx.measureText(str).width > inputW - 28 && str.length > 8) {
+                            str = tag + '…' + str.slice(tag.length + 2);
+                        }
+                        ctx.fillText(str, 30, footTop + 45);
+                    } else {
+                        ctx.fillStyle = '#94a3b8';
+                        ctx.font = '500 16px -apple-system, BlinkMacSystemFont, sans-serif';
+                        ctx.textAlign = 'left';
+                        ctx.fillText('😊  Message AWS STORAGE ONLY...', 30, footTop + 45);
+                    }
+
+                    // Send / Mic Circle
+                    ctx.fillStyle = inputState.active ? (inputState.isNasty ? '#e11d48' : '#0067c5') : '#00a884';
+                    ctx.beginPath();
+                    ctx.arc(activeW - 32, footTop + 40, 22, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    // Integrated Bottom ~15% LinkedIn Mobile HUD Safe-Zone Footer
+                    ctx.fillStyle = '#090d16';
+                    ctx.fillRect(0, chatAreaBottom, W, safeBottomH);
+                    ctx.fillStyle = 'rgba(148, 163, 184, 0.22)';
+                    ctx.fillRect(0, chatAreaBottom, W, 2);
+
+                    ctx.fillStyle = '#1e293b';
+                    drawRoundedBox(ctx, W / 2 - 175, chatAreaBottom + 18, 350, 30, 15, true, false);
+                    ctx.fillStyle = '#94a3b8';
+                    ctx.font = '700 13px -apple-system, BlinkMacSystemFont, sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.fillText('🔊 SOUND ON • WAIT TILL THE END 💀', W / 2, chatAreaBottom + 38);
+                }
+
+                function handleExportToggle() {
+                    if (isExporting) {
+                        stopExport();
+                        return;
+                    }
+                    try {
+                        initAudio();
+                        if (typeof MediaRecorder === 'undefined') {
+                            recordingToastText.textContent = 'Use Clean UI + Screen Record';
+                            recordingToast.classList.remove('hidden');
+                            setTimeout(function () { recordingToast.classList.add('hidden'); }, 3000);
+                            return;
+                        }
+
+                        exportCanvas = document.createElement('canvas');
+                        exportCanvas.width = 720;
+                        exportCanvas.height = 1280;
+                        exportCtx = exportCanvas.getContext('2d');
+
+                        if (!exportCanvas.captureStream) {
+                            recordingToastText.textContent = 'Use Clean UI + Screen Record';
+                            recordingToast.classList.remove('hidden');
+                            setTimeout(function () { recordingToast.classList.add('hidden'); }, 3000);
+                            return;
+                        }
+
+                        var vStream = exportCanvas.captureStream(30);
+                        var tracks = [].concat(vStream.getVideoTracks());
+                        if (mediaDest && mediaDest.stream) {
+                            tracks.push.apply(tracks, mediaDest.stream.getAudioTracks());
+                        }
+                        var combined = new MediaStream(tracks);
+
+                        var mimes = ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
+                        var chosenMime = '';
+                        if (typeof MediaRecorder.isTypeSupported === 'function') {
+                            chosenMime = mimes.find(function (m) { return MediaRecorder.isTypeSupported(m); }) || '';
+                        }
+
+                        recordedChunks = [];
+                        mediaRecorder = chosenMime
+                            ? new MediaRecorder(combined, { mimeType: chosenMime, videoBitsPerSecond: 4000000 })
+                            : new MediaRecorder(combined);
+
+                        mediaRecorder.ondataavailable = function (ev) {
+                            if (ev.data && ev.data.size > 0) recordedChunks.push(ev.data);
+                        };
+
+                        mediaRecorder.onstop = function () {
+                            cancelAnimationFrame(exportRafId);
+                            var blob = new Blob(recordedChunks, { type: chosenMime || 'video/webm' });
+                            var url = URL.createObjectURL(blob);
+                            var a = document.createElement('a');
+                            a.style.display = 'none';
+                            a.href = url;
+                            a.download = 'aws-storage-2026-fsxn.webm';
+                            document.body.appendChild(a);
+                            a.click();
+                            setTimeout(function () {
+                                if (a.parentNode) document.body.removeChild(a);
+                                URL.revokeObjectURL(url);
+                            }, 500);
+
+                            isExporting = false;
+                            recordingToast.classList.add('hidden');
+                            exportIcon.textContent = '🎬';
+                            exportLabel.textContent = 'Download Video';
+                        };
+
+                        isExporting = true;
+                        exportIcon.textContent = '⏹';
+                        exportLabel.textContent = 'Stop & Save (.webm)';
+                        recordingToastText.textContent = 'Recording Video + Audio...';
+                        recordingToast.classList.remove('hidden');
+
+                        handleRestart();
+                        mediaRecorder.start(250);
+
+                        function loopRender() {
+                            if (!isExporting) return;
+                            renderCanvasFrame();
+                            exportRafId = requestAnimationFrame(loopRender);
+                        }
+                        loopRender();
+                    } catch (err) {
+                        isExporting = false;
+                        recordingToastText.textContent = 'Use Clean UI + Screen Record';
+                        recordingToast.classList.remove('hidden');
+                        setTimeout(function () { recordingToast.classList.add('hidden'); }, 3000);
+                    }
+                }
+
+                function stopExport() {
+                    try {
+                        if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+                            mediaRecorder.stop();
+                        }
+                    } catch (e) {
+                        isExporting = false;
+                        recordingToast.classList.add('hidden');
+                    }
+                }
+
+                /* ======================================================================
+                   9. BIND EVENTS & START IMMEDIATELY
+                   ====================================================================== */
+                btnPlay.addEventListener('click', handlePlayPause);
+                btnRestart.addEventListener('click', handleRestart);
+                btnSpeed.addEventListener('click', handleSpeedCycle);
+                btnBgm.addEventListener('click', handleBgmToggle);
+                btnSfx.addEventListener('click', handleSfxToggle);
+                btnTheme.addEventListener('click', handleThemeToggle);
+                btnGuides.addEventListener('click', handleGuidesToggle);
+                btnClean.addEventListener('click', handleCleanToggle);
+                exitCleanBtn.addEventListener('click', handleCleanToggle);
+                btnExport.addEventListener('click', handleExportToggle);
+
+                document.addEventListener('pointerdown', function () {
+                    initAudio();
+                }, { once: true });
+
+                document.addEventListener('keydown', function (e) {
+                    if (e.key === 'Escape' && isCleanUI) {
+                        handleCleanToggle();
+                    }
+                });
+
+                renderInitialFrameSynchronously();
+                scheduleNext();
+            }
+
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', bootstrap);
+            } else {
+                bootstrap();
+            }
+        })();
+    </script>
+</body>
+
+</html>
