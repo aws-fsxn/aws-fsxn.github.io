@@ -3,10 +3,10 @@
   "headerTitle": "PROD JUST GOT WIPED AT 3 AM 💀",
   "subPill": "WHO ACTUALLY SURVIVES THE OOPSIE? 👀",
   "groupName": "AWS STORAGE ONLY",
-  "groupStatus": "7 online • live chat",
-  "footerBadge": "SOUND ON • WATCH TILL THE END FOR THE SURPRISE",
+  "groupStatus": "8 online • live chat",
+  "footerBadge": "SOUND ON • WATCH TILL THE END",
   "defaultSpeed": 1.0,
-  "bgmModeSwitchAtBeat": 7,
+  "bgmModeSwitchAtBeat": 10,
   "splash": {
     "enabled": true,
     "durationMs": 5000,
@@ -65,6 +65,14 @@
       "badge": "ZFS",
       "pitch": 490
     },
+    "Backup": {
+      "name": "AWS Backup",
+      "short": "BKUP",
+      "side": "left",
+      "color": "#ec4899",
+      "badge": "VAULT",
+      "pitch": 560
+    },
     "FSxN": {
       "name": "FSx for NetApp ONTAP",
       "short": "FSxN",
@@ -85,7 +93,7 @@
       "type": "message",
       "sender": "EFS",
       "typingMs": 750,
-      "text": "GUYS HELP 😭 Someone just ran a cleanup script on the wrong directory in prod and wiped 40 TB of shared Linux files!!",
+      "text": "GUYS HELP 😭 Someone just ran rm -rf on the wrong prod mount and wiped 40 TB of shared Linux files!!",
       "time": "3:01 AM",
       "sfx": "zoom",
       "pauseAfterMs": 1050
@@ -94,7 +102,7 @@
       "type": "message",
       "sender": "EBS",
       "typingMs": 750,
-      "text": "Bro why were you testing a cleanup script directly on prod?! Take a snapshot and restore to a new volume… hope you didn’t skip Fast Snapshot Restore 💀",
+      "text": "Bro why were you testing a cleanup script directly on prod?! Hope you enabled Fast Snapshot Restore or your blocks are lazy-loading from S3 all morning 💀",
       "time": "3:01 AM",
       "sfx": "pop",
       "pauseAfterMs": 1050
@@ -103,32 +111,64 @@
       "type": "message",
       "sender": "FSxW",
       "typingMs": 650,
-      "text": "Windows users over here clutching our Shadow Copies—how long is that restore gonna take, bestie? ☕👀",
+      "text": "Windows users over here clutching our Shadow Copies—how bad is the damage, bestie? ☕👀",
       "time": "3:02 AM",
-      "sfx": "pop",
-      "pauseAfterMs": 950
-    },
-    {
-      "type": "message",
-      "sender": "EFS",
-      "typingMs": 750,
-      "text": "AWS Backup is restoring into a separate aws-backup-restore folder right now… gonna take a minute for 40 TB 😭💸",
-      "time": "3:02 AM",
-      "sfx": "trombone",
-      "pauseAfterMs": 1050
-    },
-    {
-      "type": "message",
-      "sender": "FSxZ",
-      "typingMs": 650,
-      "text": "Meanwhile OpenZFS over here has instant ZFS snapshots and space-efficient clones. Just saying. 👀",
-      "time": "3:03 AM",
       "sfx": "pop",
       "pauseAfterMs": 950
     },
     {
       "type": "system",
-      "text": "FSxN entered the chat with SnapLock & FlexClone 🛡️",
+      "text": "AWS Backup joined the group 🛡️",
+      "highlight": true,
+      "sfx": "vip",
+      "pauseAfterMs": 900
+    },
+    {
+      "type": "message",
+      "sender": "Backup",
+      "typingMs": 750,
+      "text": "WORRY NOT, PEASANTS!! I HAVE ARRIVED TO SAVE YOU!! 🦸‍♂️✨ Point-in-time recovery vault unlocked—initiating 40 TB restore job right now!!",
+      "time": "3:02 AM",
+      "sfx": "chime",
+      "pauseAfterMs": 1050
+    },
+    {
+      "type": "message",
+      "sender": "EFS",
+      "typingMs": 750,
+      "text": "OMG YES!! Wait… why did it create a separate aws-backup-restore folder instead of restoring in place, and why is the ETA moving slower than Monday morning?! 😭",
+      "time": "3:03 AM",
+      "sfx": "trombone",
+      "pauseAfterMs": 1050
+    },
+    {
+      "type": "system",
+      "text": "⏳ 2 HOURS LATER… (40 TB Restore: 18% complete)",
+      "highlight": true,
+      "sfx": "cricket",
+      "pauseAfterMs": 1350
+    },
+    {
+      "type": "message",
+      "sender": "FSxL",
+      "typingMs": 650,
+      "text": "Bro my GPUs have been sitting idle for two hours watching a progress bar spin 💀⚡",
+      "time": "5:03 AM",
+      "sfx": "pop",
+      "pauseAfterMs": 950
+    },
+    {
+      "type": "message",
+      "sender": "Backup",
+      "typingMs": 750,
+      "text": "We are actively working on it to get everything back!! Centralized cross-service backup is a marathon, not a sprint—please hold!! 😅⏳",
+      "time": "5:04 AM",
+      "sfx": "trombone",
+      "pauseAfterMs": 1050
+    },
+    {
+      "type": "system",
+      "text": "FSxN entered the chat with ONTAP Snapshots & FlexClone ⚡",
       "highlight": true,
       "sfx": "vip",
       "pauseAfterMs": 1000
@@ -137,9 +177,9 @@
       "type": "message",
       "sender": "FSxN",
       "typingMs": 800,
-      "savageDraft": "testing a destructive script without a zero-copy clone in 2026 is wild 💀",
-      "text": "Deep breaths bestie! On FSxN, ONTAP Snapshots let you restore individual files, folders, or the whole volume in seconds—and next time, spin up an instant zero-copy FlexClone to test scripts safely first. 🤝✨",
-      "time": "3:03 AM",
+      "savageDraft": "watching a 2-hour restore bar while my ONTAP snapshots recover files in seconds is wild 😭💀",
+      "text": "Love centralized vaulting for compliance—and when prod needs instant recovery, ONTAP Snapshots on FSxN restore individual files, folders, or the entire volume in seconds without copying 40 TB. 🤝✨",
+      "time": "5:04 AM",
       "sfx": "pop",
       "pauseAfterMs": 1150
     },
@@ -147,8 +187,8 @@
       "type": "message",
       "sender": "FSxZ",
       "typingMs": 700,
-      "text": "Okay flexer, what if the attacker—or compromised admin—tries to delete the snapshots too? 🤨",
-      "time": "3:04 AM",
+      "text": "Okay flexer, what if the script—or ransomware—tried to nuke the snapshots too? 🤨",
+      "time": "5:05 AM",
       "sfx": "pop",
       "pauseAfterMs": 950
     },
@@ -157,37 +197,37 @@
       "sender": "FSxN",
       "typingMs": 850,
       "savageDraft": "good luck deleting a WORM-locked snapshot even with root credentials bestie 😭",
-      "text": "Meet SnapLock + Autonomous Ransomware Protection (ARP): WORM-locked snapshots can’t be deleted—not even by an admin—until retention expires, and ARP spots sketchy encryption spikes automatically. 🔒🔥",
-      "time": "3:04 AM",
+      "text": "SnapLock + Autonomous Ransomware Protection (ARP): WORM-locked snapshots can’t be deleted—not even by an admin—until retention expires, and ARP spots sketchy encryption spikes automatically. 🔒🔥",
+      "time": "5:05 AM",
       "card": "efficiency",
       "sfx": "chaching",
       "pauseAfterMs": 1400
     },
     {
       "type": "message",
-      "sender": "FSxL",
+      "sender": "EBS",
       "typingMs": 700,
-      "text": "Hold up… so devs get an instant writable FlexClone of prod data without doubling our storage bill?! ⚡",
-      "time": "3:05 AM",
+      "text": "Wait… and how do we stop devs from testing rm -rf on prod next time?! 🥺",
+      "time": "5:06 AM",
       "sfx": "pop",
-      "pauseAfterMs": 1000
+      "pauseAfterMs": 950
     },
     {
       "type": "message",
       "sender": "FSxN",
       "typingMs": 750,
-      "savageDraft": "paying 2x storage just so QA can break a copy is not the move 😭",
-      "text": "Facts. FlexClone shares the underlying blocks and only stores incremental changes—so dev/test moves fast without inflating capacity. 💸✅",
-      "time": "3:05 AM",
+      "savageDraft": "spin up a zero-copy FlexClone instead of playing roulette on prod bestie 💀",
+      "text": "Spin up an instant, writable zero-copy FlexClone—it shares the underlying blocks and only stores incremental changes, so QA tests safely without doubling storage costs. 💸✅",
+      "time": "5:06 AM",
       "sfx": "pop",
       "pauseAfterMs": 1050
     },
     {
       "type": "message",
-      "sender": "S3",
+      "sender": "Backup",
       "typingMs": 750,
-      "text": "Note to self: Object Lock on S3 for archives, AWS Backup across the estate, and never run rm -rf before coffee 🍵",
-      "time": "3:06 AM",
+      "text": "Fair play, ONTAP. I’ll keep guarding long-term cross-account compliance vaults—you handle the instant sub-minute prod rescues. 🤝🛡️",
+      "time": "5:07 AM",
       "sfx": "pop",
       "pauseAfterMs": 1050
     },
@@ -195,9 +235,9 @@
       "type": "message",
       "sender": "FSxN",
       "typingMs": 750,
-      "savageDraft": "next time test on a FlexClone and sleep through the night bestie 😎",
-      "text": "100%—lock down prod with SnapLock, test wild scripts on a FlexClone, and keep your 3 AM sleep schedule intact. 😎✌️",
-      "time": "3:06 AM",
+      "savageDraft": "deal—just leave the 3am rescue missions to me bestie 😎",
+      "text": "Dream team. Vault with AWS Backup, test on FlexClones, lock with SnapLock, and sleep through the night. 😎✌️",
+      "time": "5:07 AM",
       "sfx": "bass",
       "pauseAfterMs": 1200
     }
