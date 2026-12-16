@@ -121,7 +121,6 @@
             align-items: center;
             justify-content: space-between;
             padding: 24px 18px 20px;
-            padding-right: calc(18px + var(--safe-right-pct));
             text-align: center;
             opacity: 0;
             pointer-events: none;
@@ -189,7 +188,7 @@
             width: 340px;
             height: 340px;
             top: 50%;
-            left: 46%;
+            left: 50%;
             transform: translate(-50%, -50%);
             background: conic-gradient(from 0deg,
                     rgba(34, 211, 238, 0.0),
@@ -228,7 +227,7 @@
         .splash-flash-burst {
             position: absolute;
             inset: 0;
-            background: radial-gradient(circle at 46% 45%, rgba(224, 242, 254, 0.92) 0%, rgba(56, 189, 248, 0.45) 45%, transparent 80%);
+            background: radial-gradient(circle at 50% 45%, rgba(224, 242, 254, 0.92) 0%, rgba(56, 189, 248, 0.45) 45%, transparent 80%);
             opacity: 0;
             pointer-events: none;
             z-index: 5;
@@ -1690,7 +1689,9 @@
                     const url = URL.createObjectURL(blob);
                     const a = document.createElement("a");
                     a.href = url;
-                    episode_file_name = params.get("episode").replace(".json", ".webm");
+                    const params = new URLSearchParams(window.location.search);
+                    const episodeParam = params.get("episode") || "";
+                    const episode_file_name = episodeParam ? episodeParam.replace(".json", ".webm") : "";
                     a.download = (episode_file_name || "episode.webm");
                     a.click();
                     setTimeout(() => URL.revokeObjectURL(url), 3000);
@@ -1791,7 +1792,7 @@
                         const tOut = Math.min(1, phaseElapsed / 540);
 
                         ctx.save();
-                        const cx = (canvas.width - safeRightW) / 2;
+                        const cx = canvas.width / 2;
                         const cy = activeH * 0.44;
 
                         let alpha = 1;
