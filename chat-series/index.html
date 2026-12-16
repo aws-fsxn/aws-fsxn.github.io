@@ -430,8 +430,8 @@
         const charCount = data.characters ? Object.keys(data.characters).length : 0;
 
         const targetHref = isLocalBlob
-          ? `chat_engine.html?episode=${encodeURIComponent(filename)}`
-          : `chat_engine.html?episode=${encodeURIComponent(filename)}`;
+          ? `chat-engine.html?episode=${encodeURIComponent(filename)}`
+          : `chat-engine.html?episode=${encodeURIComponent(filename)}`;
 
         const card = document.createElement("a");
         card.className = "episode-card";
