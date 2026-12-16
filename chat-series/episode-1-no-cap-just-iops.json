@@ -1,0 +1,353 @@
+{
+    "episodeId": "ep-01",
+    "headerTitle": "AWS STORAGE IN 2026: NO CAP, JUST IOPS 💀",
+    "subPill": "WHO ACTUALLY CARRIES THE SQUAD? 👀",
+    "groupName": "AWS STORAGE ONLY",
+    "groupStatus": "7 online • live chat",
+    "footerBadge": "SOUND ON • 15% SAFE ZONE",
+    "defaultSpeed": 1.0,
+    "bgmModeSwitchAtBeat": 11,
+    "characters": {
+        "S3": {
+            "name": "Amazon S3",
+            "short": "S3",
+            "side": "left",
+            "color": "#10b981",
+            "badge": "BUCKET",
+            "pitch": 520
+        },
+        "EBS": {
+            "name": "Amazon EBS",
+            "short": "EBS",
+            "side": "left",
+            "color": "#f59e0b",
+            "badge": "BLOCK",
+            "pitch": 410
+        },
+        "EFS": {
+            "name": "Amazon EFS",
+            "short": "EFS",
+            "side": "left",
+            "color": "#38bdf8",
+            "badge": "POSIX",
+            "pitch": 470
+        },
+        "FSxW": {
+            "name": "FSx for Windows",
+            "short": "FSxW",
+            "side": "left",
+            "color": "#3b82f6",
+            "badge": "SMB/AD",
+            "pitch": 440
+        },
+        "FSxL": {
+            "name": "FSx for Lustre",
+            "short": "FSxL",
+            "side": "left",
+            "color": "#a855f7",
+            "badge": "HPC/GPU",
+            "pitch": 620
+        },
+        "FSxZ": {
+            "name": "FSx for OpenZFS",
+            "short": "FSxZ",
+            "side": "left",
+            "color": "#14b8a6",
+            "badge": "ZFS",
+            "pitch": 490
+        },
+        "FSxN": {
+            "name": "FSx for NetApp ONTAP",
+            "short": "FSxN",
+            "side": "right",
+            "color": "#0284c7",
+            "badge": "ONTAP",
+            "pitch": 360
+        }
+    },
+    "beats": [
+        {
+            "type": "system",
+            "text": "S3 created the group",
+            "sfx": "chime",
+            "pauseAfterMs": 850
+        },
+        {
+            "type": "message",
+            "sender": "S3",
+            "typingMs": 750,
+            "text": "Welcome!! Need 400 PBs of cat videos, backups, or data lakes? Say less bestie. Eleven nines of durability, no cap ☕✨",
+            "time": "10:14 AM",
+            "sfx": "pop",
+            "pauseAfterMs": 1000
+        },
+        {
+            "type": "message",
+            "sender": "EBS",
+            "typingMs": 650,
+            "text": "Cute lore. Call me when your EC2 instance actually needs a main-character boot volume 💀",
+            "time": "10:14 AM",
+            "sfx": "pop",
+            "pauseAfterMs": 950
+        },
+        {
+            "type": "message",
+            "sender": "EFS",
+            "typingMs": 750,
+            "text": "Heyyy everyone!! Shared Linux file system in the chat! Any Linux EC2 can mount me at once 🥰",
+            "time": "10:15 AM",
+            "sfx": "pop",
+            "pauseAfterMs": 950
+        },
+        {
+            "type": "message",
+            "sender": "FSxW",
+            "typingMs": 750,
+            "text": "Adorable. Try running a legacy Windows app with real SMB and Active Directory without catching a vibe check 💅",
+            "time": "10:15 AM",
+            "sfx": "pop",
+            "pauseAfterMs": 950
+        },
+        {
+            "type": "message",
+            "sender": "EFS",
+            "typingMs": 700,
+            "text": "…I’m gonna go quietly check my throughput mode and sit this one out 😭💸",
+            "time": "10:15 AM",
+            "sfx": "trombone",
+            "pauseAfterMs": 1050
+        },
+        {
+            "type": "message",
+            "sender": "FSxL",
+            "typingMs": 750,
+            "text": "MOVE OUT THE WAY, IT’S GO TIME ⚡ My GPU cluster is training a model and I’m feeding it hundreds of GB/s straight from S3, periodt 🔥",
+            "time": "10:16 AM",
+            "sfx": "zoom",
+            "pauseAfterMs": 1050
+        },
+        {
+            "type": "message",
+            "sender": "EBS",
+            "typingMs": 650,
+            "text": "Bro take a sip of water. You’re an HPC sprinter, not a general-purpose file server 💀",
+            "time": "10:16 AM",
+            "sfx": "pop",
+            "pauseAfterMs": 950
+        },
+        {
+            "type": "system",
+            "text": "FSxZ joined the group",
+            "sfx": "chime",
+            "pauseAfterMs": 800
+        },
+        {
+            "type": "message",
+            "sender": "FSxZ",
+            "typingMs": 750,
+            "text": "Sup. OpenZFS in the building. Instant snapshots, clones, ZFS compression—we stay locked in over here 👀",
+            "time": "10:16 AM",
+            "sfx": "pop",
+            "pauseAfterMs": 950
+        },
+        {
+            "type": "message",
+            "sender": "FSxW",
+            "typingMs": 600,
+            "text": "Nobody asked for a Ted Talk, ZFS 🙄",
+            "time": "10:17 AM",
+            "sfx": "pop",
+            "pauseAfterMs": 900
+        },
+        {
+            "type": "system",
+            "text": "FSxN joined the group",
+            "highlight": true,
+            "sfx": "vip",
+            "pauseAfterMs": 1000
+        },
+        {
+            "type": "message",
+            "sender": "FSxN",
+            "typingMs": 700,
+            "savageDraft": "bro your whole squad is mid and your storage bill is down bad 😭💀",
+            "text": "Did somebody say instant snapshots, zero-fuss clones, and real storage efficiency? 👀✨",
+            "time": "10:17 AM",
+            "sfx": "pop",
+            "pauseAfterMs": 1050
+        },
+        {
+            "type": "message",
+            "sender": "FSxZ",
+            "typingMs": 700,
+            "text": "Oh great. The veteran with decades of enterprise ONTAP lore just pulled up.",
+            "time": "10:17 AM",
+            "sfx": "pop",
+            "pauseAfterMs": 950
+        },
+        {
+            "type": "message",
+            "sender": "FSxN",
+            "typingMs": 650,
+            "savageDraft": "30 years of shipping features while you’re still catching up is wild 💀",
+            "text": "Aged like fine wine—still undefeated on the fundamentals. 🍷😎",
+            "time": "10:18 AM",
+            "sfx": "pop",
+            "pauseAfterMs": 1050
+        },
+        {
+            "type": "message",
+            "sender": "S3",
+            "typingMs": 750,
+            "text": "Alright FSxN, what’s the tea? You already look expensive just walking into the chat. ☕👀",
+            "time": "10:18 AM",
+            "sfx": "pop",
+            "pauseAfterMs": 1000
+        },
+        {
+            "type": "message",
+            "sender": "FSxN",
+            "typingMs": 800,
+            "savageDraft": "imagine copying data 3 times just because linux and windows can’t talk 💀",
+            "text": "True multiprotocol on the SAME data: NFS, SMB, and iSCSI together. Windows and Linux play nice without duplicating files. 🤝🔥",
+            "time": "10:18 AM",
+            "sfx": "pop",
+            "pauseAfterMs": 1050
+        },
+        {
+            "type": "message",
+            "sender": "FSxW",
+            "typingMs": 650,
+            "text": "Wait—you speak fluent SMB AND NFS?? 🤯",
+            "time": "10:19 AM",
+            "sfx": "pop",
+            "pauseAfterMs": 900
+        },
+        {
+            "type": "message",
+            "sender": "FSxN",
+            "typingMs": 650,
+            "savageDraft": "yes bro read the room, block isn’t even a stretch for me 💅",
+            "text": "And iSCSI. Zero side-picking required. 😌",
+            "time": "10:19 AM",
+            "sfx": "pop",
+            "pauseAfterMs": 950
+        },
+        {
+            "type": "message",
+            "sender": "FSxL",
+            "typingMs": 750,
+            "text": "Okay Mr. Enterprise, can you hang when compute goes crazy? ⚡",
+            "time": "10:19 AM",
+            "sfx": "pop",
+            "pauseAfterMs": 950
+        },
+        {
+            "type": "message",
+            "sender": "FSxN",
+            "typingMs": 850,
+            "savageDraft": "burning money on idle high-tier disks is not a personality bestie 😭",
+            "text": "FlexCache + fast SSDs for hot speed, plus FlexClone, dedup, compression, and compaction—and automatic tiering so cold data stops burning cash. 💸✨",
+            "time": "10:20 AM",
+            "card": "efficiency",
+            "sfx": "chaching",
+            "pauseAfterMs": 1350
+        },
+        {
+            "type": "message",
+            "sender": "S3",
+            "typingMs": 750,
+            "text": "*sips iced matcha* Don’t look at me, I’m an object store. Put your Parquet files in my bucket and mind your business 🍵",
+            "time": "10:20 AM",
+            "sfx": "pop",
+            "pauseAfterMs": 1050
+        },
+        {
+            "type": "message",
+            "sender": "FSxN",
+            "typingMs": 850,
+            "savageDraft": "your ETL copy-paste pipeline is adding latency AND extra storage bills 💀",
+            "text": "Funny you mention S3 👀 What if AI/ML and analytics want S3 access to the EXACT same live dataset your apps hit over NFS or SMB—zero copies? 🧠🚀",
+            "time": "10:21 AM",
+            "card": "multiprotocol",
+            "sfx": "chaching",
+            "pauseAfterMs": 1400
+        },
+        {
+            "type": "message",
+            "sender": "FSxL",
+            "typingMs": 750,
+            "text": "Hold up… if ML reads via S3 while apps write NFS/SMB, where’s my dramatic 'copying 50TB to scratch' montage?! 😱",
+            "time": "10:21 AM",
+            "sfx": "zoom",
+            "pauseAfterMs": 1100
+        },
+        {
+            "type": "message",
+            "sender": "FSxN",
+            "typingMs": 750,
+            "savageDraft": "nobody misses paying twice for stale duplicate datasets bestie 😭",
+            "text": "Cancelled. GPUs get fed faster, analytics skips ETL detours, and everyone stays on one single source of truth. 🙌✨",
+            "time": "10:22 AM",
+            "sfx": "pop",
+            "pauseAfterMs": 1100
+        },
+        {
+            "type": "message",
+            "sender": "EBS",
+            "typingMs": 700,
+            "text": "*still glued to one EC2 instance* …Wait do I get an S3 endpoint too? 🥺",
+            "time": "10:22 AM",
+            "sfx": "trombone",
+            "pauseAfterMs": 1050
+        },
+        {
+            "type": "message",
+            "sender": "FSxN",
+            "typingMs": 650,
+            "savageDraft": "bro you’re literally bolted to one VM sit down 😭",
+            "text": "Bestie you’re bolted to one instance—stay iconic in your lane. 🫶😂",
+            "time": "10:22 AM",
+            "sfx": "pop",
+            "pauseAfterMs": 1000
+        },
+        {
+            "type": "message",
+            "sender": "S3",
+            "typingMs": 800,
+            "text": "Real talk though: S3 for lakes, EBS for block, EFS for simple Linux shares, FSxW for Windows, FSxL for HPC, FSxZ for OpenZFS…",
+            "time": "10:23 AM",
+            "sfx": "pop",
+            "pauseAfterMs": 1050
+        },
+        {
+            "type": "message",
+            "sender": "FSxN",
+            "typingMs": 850,
+            "savageDraft": "and FSxN when you’re done copying the same data five different ways 💀",
+            "text": "…and FSxN when you want true multiprotocol (NFS + SMB + S3) on one dataset so AI/ML & analytics eat good with zero copy drama. 💯🔥",
+            "time": "10:23 AM",
+            "sfx": "bass",
+            "pauseAfterMs": 1150
+        },
+        {
+            "type": "message",
+            "sender": "FSxW",
+            "typingMs": 650,
+            "text": "Aight wrap it before this turns into a whole keynote 🎤🦗",
+            "time": "10:24 AM",
+            "sfx": "cricket",
+            "pauseAfterMs": 1000
+        },
+        {
+            "type": "message",
+            "sender": "FSxN",
+            "typingMs": 650,
+            "savageDraft": "call me when your storage bill cries again bestie 😭",
+            "text": "Bet. Ping me whenever your storage bill—or AI pipeline—gets wild. 😎✌️",
+            "time": "10:24 AM",
+            "sfx": "bass",
+            "pauseAfterMs": 1200
+        }
+    ]
+}
