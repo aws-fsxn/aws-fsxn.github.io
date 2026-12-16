@@ -110,106 +110,384 @@
             overflow: hidden;
         }
 
-        /* Cinematic Movie Title Splash Overlay (stays inside active safe zone) */
+        /* Flashy, Glowy Cinematic Movie Title Splash Overlay */
         .splash-overlay {
             position: absolute;
             inset: 0;
             z-index: 20;
-            background: radial-gradient(circle at 50% 35%, #0c2748 0%, #060b16 68%, #03060c 100%);
+            background: radial-gradient(circle at 50% 38%, #0e3463 0%, #060d1f 62%, #02050c 100%);
             display: flex;
             flex-direction: column;
             align-items: center;
             justify-content: space-between;
-            padding: 26px 20px 22px;
-            padding-right: calc(20px + var(--safe-right-pct));
+            padding: 24px 18px 20px;
+            padding-right: calc(18px + var(--safe-right-pct));
             text-align: center;
             opacity: 0;
             pointer-events: none;
-            transition: opacity 0.45s ease;
+            overflow: hidden;
         }
 
+        /* Cinema letterbox top & bottom bars */
+        .splash-overlay::before,
+        .splash-overlay::after {
+            content: "";
+            position: absolute;
+            left: 0;
+            right: 0;
+            height: 22px;
+            background: #02040a;
+            z-index: 3;
+            transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        .splash-overlay::before {
+            top: 0;
+            border-bottom: 1px solid rgba(56, 189, 248, 0.35);
+            transform: translateY(-100%);
+        }
+
+        .splash-overlay::after {
+            bottom: 0;
+            border-top: 1px solid rgba(56, 189, 248, 0.35);
+            transform: translateY(100%);
+        }
+
+        .splash-overlay.entering,
         .splash-overlay.active {
             opacity: 1;
             pointer-events: auto;
         }
 
+        .splash-overlay.entering::before,
+        .splash-overlay.active::before,
+        .splash-overlay.entering::after,
+        .splash-overlay.active::after {
+            transform: translateY(0);
+        }
+
+        .splash-overlay.entering {
+            animation: cinemaFlashIn 0.65s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        .splash-overlay.exiting {
+            pointer-events: none;
+            animation: cinemaWarpOut 0.6s cubic-bezier(0.55, 0, 0.9, 0.45) forwards;
+        }
+
+        .splash-overlay.exiting::before {
+            transform: translateY(-100%);
+        }
+
+        .splash-overlay.exiting::after {
+            transform: translateY(100%);
+        }
+
+        /* Rotating conic aura + sweeping anamorphic lens flare */
+        .splash-aura {
+            position: absolute;
+            width: 340px;
+            height: 340px;
+            top: 50%;
+            left: 46%;
+            transform: translate(-50%, -50%);
+            background: conic-gradient(from 0deg,
+                    rgba(34, 211, 238, 0.0),
+                    rgba(56, 189, 248, 0.35),
+                    rgba(168, 85, 247, 0.3),
+                    rgba(34, 211, 238, 0.38),
+                    rgba(34, 211, 238, 0.0));
+            filter: blur(34px);
+            border-radius: 50%;
+            animation: spinAura 6s linear infinite;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        .splash-flare-beam {
+            position: absolute;
+            top: 43%;
+            left: -40%;
+            width: 180%;
+            height: 4px;
+            background: linear-gradient(90deg, transparent 0%, rgba(56, 189, 248, 0.15) 25%, #e0f2fe 50%, rgba(56, 189, 248, 0.15) 75%, transparent 100%);
+            box-shadow: 0 0 24px 6px rgba(56, 189, 248, 0.75), 0 0 50px 12px rgba(14, 165, 233, 0.45);
+            opacity: 0;
+            pointer-events: none;
+            z-index: 4;
+        }
+
+        .splash-overlay.entering .splash-flare-beam {
+            animation: anamorphicSweep 0.85s ease-out 0.1s forwards;
+        }
+
+        .splash-overlay.exiting .splash-flare-beam {
+            animation: anamorphicExitFlash 0.55s ease-in forwards;
+        }
+
+        .splash-flash-burst {
+            position: absolute;
+            inset: 0;
+            background: radial-gradient(circle at 46% 45%, rgba(224, 242, 254, 0.92) 0%, rgba(56, 189, 248, 0.45) 45%, transparent 80%);
+            opacity: 0;
+            pointer-events: none;
+            z-index: 5;
+        }
+
+        .splash-overlay.entering .splash-flash-burst {
+            animation: entryFlashPulse 0.55s ease-out forwards;
+        }
+
+        .splash-overlay.exiting .splash-flash-burst {
+            animation: exitFlashPulse 0.55s ease-in-out forwards;
+        }
+
         .splash-letterbox-bar {
+            position: relative;
+            z-index: 2;
+            margin-top: 14px;
             width: 100%;
             display: flex;
             align-items: center;
             justify-content: center;
             gap: 8px;
             font-size: 9.5px;
-            font-weight: 800;
-            letter-spacing: 2.2px;
+            font-weight: 900;
+            letter-spacing: 2.4px;
             color: #7dd3fc;
+            text-shadow: 0 0 12px rgba(56, 189, 248, 0.8);
             text-transform: uppercase;
-            opacity: 0.9;
         }
 
         .splash-center {
+            position: relative;
+            z-index: 2;
             display: flex;
             flex-direction: column;
             align-items: center;
-            gap: 10px;
+            gap: 11px;
             transform: scale(0.95);
-            transition: transform 2.4s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .splash-overlay.entering .splash-center {
+            animation: titleSlamIn 0.65s cubic-bezier(0.16, 1, 0.3, 1) forwards;
         }
 
         .splash-overlay.active .splash-center {
-            transform: scale(1.03);
+            transform: scale(1.04);
+            transition: transform 2.6s ease-out;
+        }
+
+        .splash-overlay.exiting .splash-center {
+            animation: titleZoomOut 0.55s cubic-bezier(0.55, 0, 0.9, 0.45) forwards;
         }
 
         .splash-ep-pill {
-            padding: 4px 12px;
+            padding: 4px 14px;
             border-radius: 999px;
-            background: rgba(2, 132, 199, 0.28);
-            border: 1px solid rgba(56, 189, 248, 0.65);
-            color: #e0f2fe;
+            background: rgba(2, 132, 199, 0.34);
+            border: 1px solid rgba(125, 211, 252, 0.85);
+            color: #f0f9ff;
             font-size: 11px;
             font-weight: 900;
-            letter-spacing: 2px;
+            letter-spacing: 2.2px;
             text-transform: uppercase;
-            box-shadow: 0 0 20px rgba(56, 189, 248, 0.25);
+            box-shadow: 0 0 24px rgba(56, 189, 248, 0.55), inset 0 0 10px rgba(125, 211, 252, 0.35);
         }
 
         .splash-main-title {
-            font-size: 26px;
+            font-size: 27px;
             font-weight: 950;
             line-height: 1.12;
-            letter-spacing: 0.6px;
+            letter-spacing: 0.8px;
             text-transform: uppercase;
-            background: linear-gradient(180deg, #ffffff 15%, #bae6fd 65%, #38bdf8 100%);
+            background: linear-gradient(180deg, #ffffff 10%, #bae6fd 58%, #38bdf8 100%);
             -webkit-background-clip: text;
             -webkit-text-fill-color: transparent;
-            filter: drop-shadow(0 6px 18px rgba(2, 132, 199, 0.45));
+            filter: drop-shadow(0 0 16px rgba(56, 189, 248, 0.85)) drop-shadow(0 6px 24px rgba(2, 132, 199, 0.75));
+            animation: neonTitlePulse 1.8s ease-in-out infinite alternate;
         }
 
         .splash-divider {
-            width: 64px;
+            width: 96px;
             height: 3px;
             border-radius: 999px;
-            background: linear-gradient(90deg, transparent, #38bdf8, transparent);
+            background: linear-gradient(90deg, transparent, #e0f2fe, #38bdf8, #e0f2fe, transparent);
+            box-shadow: 0 0 14px rgba(56, 189, 248, 0.9);
         }
 
         .splash-tagline {
             font-size: 12.5px;
-            font-weight: 600;
-            color: #cbd5e1;
-            max-width: 260px;
+            font-weight: 700;
+            color: #e2e8f0;
+            max-width: 265px;
             line-height: 1.35;
+            text-shadow: 0 2px 10px rgba(0, 0, 0, 0.85);
         }
 
         .splash-rating-card {
-            border: 1.5px solid rgba(255, 255, 255, 0.55);
+            position: relative;
+            z-index: 2;
+            margin-bottom: 14px;
+            border: 1.5px solid rgba(125, 211, 252, 0.75);
             border-radius: 6px;
             padding: 4px 10px;
             font-size: 9px;
             font-weight: 900;
-            letter-spacing: 1.2px;
+            letter-spacing: 1.3px;
             color: #f8fafc;
-            background: rgba(15, 23, 42, 0.7);
+            background: rgba(15, 23, 42, 0.8);
+            box-shadow: 0 0 16px rgba(56, 189, 248, 0.35);
             text-transform: uppercase;
+        }
+
+        @keyframes cinemaFlashIn {
+            0% {
+                opacity: 0;
+                filter: brightness(2.6) blur(10px);
+            }
+
+            45% {
+                opacity: 1;
+                filter: brightness(1.5) blur(1px);
+            }
+
+            100% {
+                opacity: 1;
+                filter: brightness(1) blur(0);
+            }
+        }
+
+        @keyframes cinemaWarpOut {
+            0% {
+                opacity: 1;
+                transform: scale(1);
+                filter: brightness(1) blur(0);
+            }
+
+            45% {
+                opacity: 1;
+                transform: scale(1.08);
+                filter: brightness(2.1) blur(2px);
+            }
+
+            100% {
+                opacity: 0;
+                transform: scale(1.24);
+                filter: brightness(3) blur(14px);
+            }
+        }
+
+        @keyframes titleSlamIn {
+            0% {
+                opacity: 0;
+                transform: scale(1.45) translateY(-10px);
+                letter-spacing: 4px;
+            }
+
+            70% {
+                opacity: 1;
+                transform: scale(0.97) translateY(2px);
+                letter-spacing: 0.6px;
+            }
+
+            100% {
+                opacity: 1;
+                transform: scale(1) translateY(0);
+                letter-spacing: 0.8px;
+            }
+        }
+
+        @keyframes titleZoomOut {
+            0% {
+                opacity: 1;
+                transform: scale(1.04);
+                letter-spacing: 0.8px;
+            }
+
+            100% {
+                opacity: 0;
+                transform: scale(1.45);
+                letter-spacing: 4px;
+            }
+        }
+
+        @keyframes anamorphicSweep {
+            0% {
+                opacity: 0;
+                transform: translateX(-35%) scaleX(0.4);
+            }
+
+            35% {
+                opacity: 1;
+                transform: translateX(0%) scaleX(1.1);
+            }
+
+            100% {
+                opacity: 0;
+                transform: translateX(40%) scaleX(0.5);
+            }
+        }
+
+        @keyframes anamorphicExitFlash {
+            0% {
+                opacity: 0;
+                transform: scaleY(1) scaleX(0.5);
+            }
+
+            50% {
+                opacity: 1;
+                transform: scaleY(3.5) scaleX(1.2);
+            }
+
+            100% {
+                opacity: 0;
+                transform: scaleY(0.2) scaleX(1.5);
+            }
+        }
+
+        @keyframes entryFlashPulse {
+            0% {
+                opacity: 0.95;
+            }
+
+            100% {
+                opacity: 0;
+            }
+        }
+
+        @keyframes exitFlashPulse {
+            0% {
+                opacity: 0;
+            }
+
+            50% {
+                opacity: 0.92;
+            }
+
+            100% {
+                opacity: 0;
+            }
+        }
+
+        @keyframes spinAura {
+            0% {
+                transform: translate(-50%, -50%) rotate(0deg);
+            }
+
+            100% {
+                transform: translate(-50%, -50%) rotate(360deg);
+            }
+        }
+
+        @keyframes neonTitlePulse {
+            0% {
+                filter: drop-shadow(0 0 12px rgba(56, 189, 248, 0.7)) drop-shadow(0 4px 18px rgba(2, 132, 199, 0.6));
+            }
+
+            100% {
+                filter: drop-shadow(0 0 24px rgba(125, 211, 252, 1)) drop-shadow(0 6px 30px rgba(14, 165, 233, 0.95));
+            }
         }
 
         .meme-header {
@@ -666,7 +944,7 @@
         }
 
         button.export-btn {
-            grid-column: span 2;
+            grid-column: span 4;
             background: linear-gradient(90deg, #0284c7, #0ea5e9);
             border: none;
             color: #ffffff;
@@ -718,8 +996,11 @@
 
     <div class="stage-wrap" id="stage-wrap">
         <div class="chat-active-area">
-            <!-- Movie-Style Episode Title Splash Screen -->
+            <!-- Flashy, Glowy Movie-Style Episode Title Splash Screen -->
             <div class="splash-overlay" id="splash-overlay">
+                <div class="splash-aura"></div>
+                <div class="splash-flare-beam"></div>
+                <div class="splash-flash-burst"></div>
                 <div class="splash-letterbox-bar" id="splash-series-tag">AWS STORAGE CHRONICLES</div>
                 <div class="splash-center">
                     <div class="splash-ep-pill" id="splash-ep-label">EPISODE 01</div>
@@ -783,7 +1064,7 @@
         <button id="btn-sfx" class="active">SFX On</button>
         <button id="btn-guides">Guides</button>
         <button id="btn-clean">Clean UI</button>
-        <button id="btn-export" class="export-btn" style="grid-column: span 4;">Export .WebM Video</button>
+        <button id="btn-export" class="export-btn">Export .WebM Video</button>
     </div>
 
     <div class="status-note" id="status-note">
@@ -871,7 +1152,8 @@
             let isPlaying = true;
             let splashEnabled = true;
             let splashDurationMs = 2600;
-            let isSplashActive = false;
+            let splashPhase = "off"; // off | entering | active | exiting
+            let splashPhaseStart = 0;
             let bgmEnabled = true;
             let sfxEnabled = true;
             let guidesVisible = false;
@@ -938,13 +1220,20 @@
 
             function playCinematicIntroSting() {
                 if (!sfxEnabled) return;
-                // Deep THX-inspired warm synth swell + crisp title shimmer
-                playTone(65.41, 1.8, "sawtooth", 0.07, 130.81);
-                playTone(98.0, 1.8, "triangle", 0.08, 196.0);
+                // Sub-bass impact + rising synth brass + crystalline title flare
+                playTone(55.0, 1.9, "sawtooth", 0.09, 130.81);
+                playTone(110.0, 1.8, "triangle", 0.08, 220.0);
                 setTimeout(() => {
-                    playTone(523.25, 0.35, "sine", 0.07);
-                    playTone(659.25, 0.45, "triangle", 0.06);
-                }, 420);
+                    playTone(523.25, 0.4, "sine", 0.08, 1046.5);
+                    playTone(659.25, 0.5, "triangle", 0.07);
+                }, 280);
+            }
+
+            function playCinematicExitWhoosh() {
+                if (!sfxEnabled) return;
+                // High-energy warp sweep + bass drop into chat reveal
+                playTone(320, 0.42, "sawtooth", 0.07, 1480);
+                setTimeout(() => playTone(120, 0.35, "sine", 0.14, 46), 260);
             }
 
             function triggerSfx(name, pitchBase) {
@@ -984,7 +1273,7 @@
                 const funkBass = [110.0, 110.0, 130.81, 146.83, 110.0, 164.81, 146.83, 130.81];
 
                 bgmTimer = setInterval(() => {
-                    if (!isPlaying || !bgmEnabled || isSplashActive) return;
+                    if (!isPlaying || !bgmEnabled || splashPhase !== "off") return;
                     const ctx = ensureAudio();
                     if (!ctx) return;
                     try {
@@ -1172,28 +1461,52 @@
                 return token === runToken;
             }
 
+            function setSplashVisualState(phase) {
+                splashPhase = phase;
+                splashPhaseStart = performance.now();
+                els.splashOverlay.classList.remove("entering", "active", "exiting");
+                // Force reflow so keyframe animations restart cleanly on Restart
+                void els.splashOverlay.offsetWidth;
+                if (phase === "entering") {
+                    els.splashOverlay.classList.add("entering");
+                } else if (phase === "active") {
+                    els.splashOverlay.classList.add("active");
+                } else if (phase === "exiting") {
+                    els.splashOverlay.classList.add("exiting");
+                }
+            }
+
             async function runSplashSequence(token) {
                 if (!splashEnabled || splashDurationMs <= 0) {
-                    isSplashActive = false;
-                    els.splashOverlay.classList.remove("active");
+                    setSplashVisualState("off");
                     return true;
                 }
-                isSplashActive = true;
-                els.splashOverlay.classList.add("active");
-                playCinematicIntroSting();
 
+                // Phase 1: Flashy anamorphic entry slam + glow burst
+                setSplashVisualState("entering");
+                playCinematicIntroSting();
+                await sleep(620);
+                if (token !== runToken) return false;
+
+                // Phase 2: Hold glowing title card with slow cinematic push-in
+                setSplashVisualState("active");
+                const holdMs = Math.max(400, splashDurationMs - 1150);
                 const step = 100;
                 let waited = 0;
-                while (waited < splashDurationMs && token === runToken) {
+                while (waited < holdMs && token === runToken) {
                     if (!(await waitWhilePaused(token))) return false;
                     await sleep(step);
                     waited += step;
                 }
-
                 if (token !== runToken) return false;
-                els.splashOverlay.classList.remove("active");
-                await sleep(320);
-                isSplashActive = false;
+
+                // Phase 3: Flash-warp exit into the live group chat
+                setSplashVisualState("exiting");
+                playCinematicExitWhoosh();
+                await sleep(560);
+                if (token !== runToken) return false;
+
+                setSplashVisualState("off");
                 return token === runToken;
             }
 
@@ -1218,7 +1531,6 @@
             }
 
             async function playSequence(token) {
-                // Pre-populate beat 0 underneath the splash so the chat room is already alive on reveal
                 if (episode.beats.length > 0 && beatCursor === 0) {
                     const first = episode.beats[0];
                     renderedHistory.push(first);
@@ -1284,8 +1596,7 @@
                 beatCursor = 0;
                 elapsedSec = 0;
                 renderedHistory = [];
-                isSplashActive = false;
-                els.splashOverlay.classList.remove("active");
+                setSplashVisualState("off");
                 setTypingIndicator(false, "");
                 setInputBoxState("idle", "");
                 Array.from(els.messagesScroll.children).forEach((child) => {
@@ -1313,7 +1624,6 @@
                     els.statusNote.textContent = "Using built-in fallback episode (" + err.message + "). Serve via local HTTP server to load " + epPath + ".";
                 }
 
-                // Configure splash from episode JSON + optional ?splash=ms URL override
                 const epSplash = episode.splash || {};
                 splashEnabled = epSplash.enabled !== false;
                 splashDurationMs = typeof epSplash.durationMs === "number" ? epSplash.durationMs : 2600;
@@ -1342,7 +1652,7 @@
                 resetPlayback(true);
             }
 
-            // Pure Canvas .webm exporter (720x1280 with movie splash screen + 15% safe zone)
+            // Pure Canvas .webm exporter (720x1280 with glowing entry/exit splash animations + 15% safe zone)
             function exportWebmVideo() {
                 if (typeof MediaRecorder === "undefined") {
                     els.statusNote.textContent = "MediaRecorder not supported in this browser; use Clean UI + screen recording.";
@@ -1392,121 +1702,190 @@
                 const activeH = canvas.height - safeBottomH;
                 const sc = getSplashConfig();
 
+                function drawChatScene() {
+                    ctx.fillStyle = "#0b1220";
+                    ctx.fillRect(0, 0, canvas.width, activeH);
+
+                    ctx.fillStyle = "#0f172a";
+                    ctx.fillRect(0, 0, canvas.width, 118);
+                    ctx.fillStyle = "#ffffff";
+                    ctx.font = "900 24px sans-serif";
+                    ctx.textAlign = "center";
+                    ctx.fillText((episode.headerTitle || "").slice(0, 48), canvas.width / 2, 44);
+
+                    ctx.fillStyle = "#38bdf8";
+                    ctx.font = "800 16px sans-serif";
+                    ctx.fillText(episode.subPill || "", canvas.width / 2, 78);
+
+                    ctx.fillStyle = "#10192b";
+                    ctx.fillRect(0, 118, canvas.width, 54);
+                    ctx.fillStyle = "#f8fafc";
+                    ctx.font = "800 18px sans-serif";
+                    ctx.textAlign = "left";
+                    ctx.fillText((episode.groupName || "") + " • " + (episode.groupStatus || ""), 24, 151);
+
+                    const feedTop = 184;
+                    const inputBarH = 74;
+                    const feedBottom = activeH - inputBarH - 12;
+                    const maxW = canvas.width - safeRightW - 44;
+
+                    let y = feedBottom - 16;
+                    if (els.inlineTypingRow.classList.contains("active")) {
+                        ctx.fillStyle = "#172238";
+                        ctx.fillRect(24, y - 34, 260, 32);
+                        ctx.fillStyle = "#bae6fd";
+                        ctx.font = "700 16px sans-serif";
+                        ctx.fillText(els.typingLabel.textContent + "...", 36, y - 12);
+                        y -= 44;
+                    }
+
+                    for (let i = renderedHistory.length - 1; i >= 0; i--) {
+                        const b = renderedHistory[i];
+                        if (y < feedTop + 20) break;
+                        if (b.type === "system") {
+                            ctx.fillStyle = "rgba(148, 163, 184, 0.2)";
+                            ctx.fillRect(140, y - 30, canvas.width - 280, 28);
+                            ctx.fillStyle = "#e2e8f0";
+                            ctx.font = "700 15px sans-serif";
+                            ctx.textAlign = "center";
+                            ctx.fillText(b.text || "", canvas.width / 2, y - 11);
+                            ctx.textAlign = "left";
+                            y -= 40;
+                        } else if (b.type === "message") {
+                            const info = episode.characters[b.sender] || { name: b.sender, side: "left", color: "#38bdf8" };
+                            const bubbleH = b.card ? 132 : 76;
+                            const x = info.side === "right" ? canvas.width - safeRightW - maxW - 16 : 24;
+                            ctx.fillStyle = info.side === "right" ? "#0c2a46" : "#172238";
+                            ctx.fillRect(x, y - bubbleH, maxW, bubbleH - 8);
+                            ctx.fillStyle = info.color;
+                            ctx.font = "800 15px sans-serif";
+                            ctx.fillText(info.name, x + 14, y - bubbleH + 22);
+                            ctx.fillStyle = "#f8fafc";
+                            ctx.font = "500 16px sans-serif";
+                            ctx.fillText((b.text || "").slice(0, 62), x + 14, y - bubbleH + 46);
+                            if ((b.text || "").length > 62) {
+                                ctx.fillText((b.text || "").slice(62, 124), x + 14, y - bubbleH + 68);
+                            }
+                            y -= (bubbleH + 8);
+                        }
+                    }
+
+                    ctx.fillStyle = "#0f172a";
+                    ctx.fillRect(0, activeH - inputBarH, canvas.width, inputBarH);
+                    ctx.fillStyle = activeInputMode === "savage" ? "#7f1d1d" : activeInputMode === "polite" ? "#0c4a6e" : "#1e293b";
+                    ctx.fillRect(20, activeH - inputBarH + 12, canvas.width - safeRightW - 86, 48);
+                    ctx.fillStyle = activeInputMode === "savage" ? "#fca5a5" : "#e2e8f0";
+                    ctx.font = "700 15px sans-serif";
+                    ctx.fillText((activeTypingText || "Message group chat...").slice(0, 56), 32, activeH - inputBarH + 42);
+                }
+
                 function drawFrame() {
-                    if (isSplashActive) {
-                        const grad = ctx.createRadialGradient(canvas.width * 0.46, activeH * 0.35, 30, canvas.width * 0.46, activeH * 0.45, 620);
-                        grad.addColorStop(0, "#0c2748");
-                        grad.addColorStop(0.7, "#060b16");
-                        grad.addColorStop(1, "#03060c");
+                    if (splashPhase !== "off") {
+                        // Draw chat underneath during exit so warp reveal shows chat behind flash
+                        if (splashPhase === "exiting") {
+                            drawChatScene();
+                        }
+
+                        const phaseElapsed = (performance.now() - splashPhaseStart) * getSpeed();
+                        const tIn = Math.min(1, phaseElapsed / 600);
+                        const tOut = Math.min(1, phaseElapsed / 540);
+
+                        ctx.save();
+                        const cx = (canvas.width - safeRightW) / 2;
+                        const cy = activeH * 0.44;
+
+                        let alpha = 1;
+                        let scale = 1;
+                        let flashAlpha = 0;
+
+                        if (splashPhase === "entering") {
+                            alpha = Math.min(1, tIn * 1.4);
+                            scale = 1.38 - 0.38 * (1 - Math.pow(1 - tIn, 3));
+                            flashAlpha = Math.max(0, 0.85 * (1 - tIn));
+                        } else if (splashPhase === "active") {
+                            alpha = 1;
+                            scale = 1 + Math.min(0.05, (phaseElapsed / 2500) * 0.05);
+                        } else if (splashPhase === "exiting") {
+                            alpha = Math.max(0, 1 - Math.pow(tOut, 1.8));
+                            scale = 1.05 + 0.38 * Math.pow(tOut, 2);
+                            flashAlpha = Math.sin(tOut * Math.PI) * 0.9;
+                        }
+
+                        ctx.globalAlpha = alpha;
+                        ctx.translate(cx, cy);
+                        ctx.scale(scale, scale);
+                        ctx.translate(-cx, -cy);
+
+                        const grad = ctx.createRadialGradient(cx, activeH * 0.38, 30, cx, activeH * 0.45, 620);
+                        grad.addColorStop(0, "#0e3463");
+                        grad.addColorStop(0.65, "#060d1f");
+                        grad.addColorStop(1, "#02050c");
                         ctx.fillStyle = grad;
                         ctx.fillRect(0, 0, canvas.width, activeH);
 
-                        const cx = (canvas.width - safeRightW) / 2;
+                        // Cinema letterbox bars
+                        ctx.fillStyle = "#02040a";
+                        ctx.fillRect(0, 0, canvas.width, 36);
+                        ctx.fillRect(0, activeH - 36, canvas.width, 36);
+
                         ctx.textAlign = "center";
+                        ctx.shadowColor = "rgba(56, 189, 248, 0.9)";
+                        ctx.shadowBlur = 22;
 
                         ctx.fillStyle = "#7dd3fc";
-                        ctx.font = "800 17px sans-serif";
+                        ctx.font = "900 17px sans-serif";
                         ctx.fillText(sc.seriesTag, cx, 110);
 
-                        ctx.fillStyle = "rgba(2, 132, 199, 0.3)";
-                        ctx.fillRect(cx - 110, activeH * 0.34 - 24, 220, 34);
-                        ctx.fillStyle = "#e0f2fe";
+                        ctx.fillStyle = "rgba(2, 132, 199, 0.35)";
+                        ctx.fillRect(cx - 115, activeH * 0.34 - 25, 230, 36);
+                        ctx.fillStyle = "#f0f9ff";
                         ctx.font = "900 19px sans-serif";
                         ctx.fillText(sc.episodeLabel, cx, activeH * 0.34);
 
+                        ctx.shadowBlur = 32;
                         ctx.fillStyle = "#ffffff";
-                        ctx.font = "900 42px sans-serif";
+                        ctx.font = "900 44px sans-serif";
                         ctx.fillText(sc.mainTitle.slice(0, 26), cx, activeH * 0.44);
 
-                        ctx.fillStyle = "#38bdf8";
-                        ctx.fillRect(cx - 60, activeH * 0.48, 120, 4);
+                        // Glowing anamorphic flare streak during entry & exit
+                        if (splashPhase === "entering" || splashPhase === "exiting") {
+                            const streakGrad = ctx.createLinearGradient(0, 0, canvas.width, 0);
+                            streakGrad.addColorStop(0, "transparent");
+                            streakGrad.addColorStop(0.5, "#e0f2fe");
+                            streakGrad.addColorStop(1, "transparent");
+                            ctx.fillStyle = streakGrad;
+                            ctx.fillRect(0, activeH * 0.44 - 12, canvas.width, 5);
+                        }
 
-                        ctx.fillStyle = "#cbd5e1";
-                        ctx.font = "600 22px sans-serif";
+                        ctx.fillStyle = "#38bdf8";
+                        ctx.fillRect(cx - 75, activeH * 0.48, 150, 4);
+
+                        ctx.shadowBlur = 10;
+                        ctx.fillStyle = "#e2e8f0";
+                        ctx.font = "700 22px sans-serif";
                         ctx.fillText(sc.tagline.slice(0, 44), cx, activeH * 0.54);
 
-                        ctx.strokeStyle = "rgba(255, 255, 255, 0.6)";
+                        ctx.strokeStyle = "rgba(125, 211, 252, 0.8)";
                         ctx.lineWidth = 2;
-                        ctx.strokeRect(cx - 175, activeH - 105, 350, 36);
+                        ctx.strokeRect(cx - 180, activeH - 108, 360, 36);
                         ctx.fillStyle = "#f8fafc";
                         ctx.font = "900 15px sans-serif";
-                        ctx.fillText(sc.ratingBadge, cx, activeH - 81);
-                        ctx.textAlign = "left";
+                        ctx.fillText(sc.ratingBadge, cx, activeH - 84);
+                        ctx.restore();
+
+                        if (flashAlpha > 0.01) {
+                            ctx.save();
+                            ctx.globalAlpha = flashAlpha;
+                            const burst = ctx.createRadialGradient(cx, cy, 10, cx, cy, 520);
+                            burst.addColorStop(0, "#ffffff");
+                            burst.addColorStop(0.45, "#38bdf8");
+                            burst.addColorStop(1, "transparent");
+                            ctx.fillStyle = burst;
+                            ctx.fillRect(0, 0, canvas.width, activeH);
+                            ctx.restore();
+                        }
                     } else {
-                        ctx.fillStyle = "#0b1220";
-                        ctx.fillRect(0, 0, canvas.width, activeH);
-
-                        ctx.fillStyle = "#0f172a";
-                        ctx.fillRect(0, 0, canvas.width, 118);
-                        ctx.fillStyle = "#ffffff";
-                        ctx.font = "900 24px sans-serif";
-                        ctx.textAlign = "center";
-                        ctx.fillText((episode.headerTitle || "").slice(0, 48), canvas.width / 2, 44);
-
-                        ctx.fillStyle = "#38bdf8";
-                        ctx.font = "800 16px sans-serif";
-                        ctx.fillText(episode.subPill || "", canvas.width / 2, 78);
-
-                        ctx.fillStyle = "#10192b";
-                        ctx.fillRect(0, 118, canvas.width, 54);
-                        ctx.fillStyle = "#f8fafc";
-                        ctx.font = "800 18px sans-serif";
-                        ctx.textAlign = "left";
-                        ctx.fillText((episode.groupName || "") + " • " + (episode.groupStatus || ""), 24, 151);
-
-                        const feedTop = 184;
-                        const inputBarH = 74;
-                        const feedBottom = activeH - inputBarH - 12;
-                        const maxW = canvas.width - safeRightW - 44;
-
-                        let y = feedBottom - 16;
-                        if (els.inlineTypingRow.classList.contains("active")) {
-                            ctx.fillStyle = "#172238";
-                            ctx.fillRect(24, y - 34, 260, 32);
-                            ctx.fillStyle = "#bae6fd";
-                            ctx.font = "700 16px sans-serif";
-                            ctx.fillText(els.typingLabel.textContent + "...", 36, y - 12);
-                            y -= 44;
-                        }
-
-                        for (let i = renderedHistory.length - 1; i >= 0; i--) {
-                            const b = renderedHistory[i];
-                            if (y < feedTop + 20) break;
-                            if (b.type === "system") {
-                                ctx.fillStyle = "rgba(148, 163, 184, 0.2)";
-                                ctx.fillRect(140, y - 30, canvas.width - 280, 28);
-                                ctx.fillStyle = "#e2e8f0";
-                                ctx.font = "700 15px sans-serif";
-                                ctx.textAlign = "center";
-                                ctx.fillText(b.text || "", canvas.width / 2, y - 11);
-                                ctx.textAlign = "left";
-                                y -= 40;
-                            } else if (b.type === "message") {
-                                const info = episode.characters[b.sender] || { name: b.sender, side: "left", color: "#38bdf8" };
-                                const bubbleH = b.card ? 132 : 76;
-                                const x = info.side === "right" ? canvas.width - safeRightW - maxW - 16 : 24;
-                                ctx.fillStyle = info.side === "right" ? "#0c2a46" : "#172238";
-                                ctx.fillRect(x, y - bubbleH, maxW, bubbleH - 8);
-                                ctx.fillStyle = info.color;
-                                ctx.font = "800 15px sans-serif";
-                                ctx.fillText(info.name, x + 14, y - bubbleH + 22);
-                                ctx.fillStyle = "#f8fafc";
-                                ctx.font = "500 16px sans-serif";
-                                ctx.fillText((b.text || "").slice(0, 62), x + 14, y - bubbleH + 46);
-                                if ((b.text || "").length > 62) {
-                                    ctx.fillText((b.text || "").slice(62, 124), x + 14, y - bubbleH + 68);
-                                }
-                                y -= (bubbleH + 8);
-                            }
-                        }
-
-                        ctx.fillStyle = "#0f172a";
-                        ctx.fillRect(0, activeH - inputBarH, canvas.width, inputBarH);
-                        ctx.fillStyle = activeInputMode === "savage" ? "#7f1d1d" : activeInputMode === "polite" ? "#0c4a6e" : "#1e293b";
-                        ctx.fillRect(20, activeH - inputBarH + 12, canvas.width - safeRightW - 86, 48);
-                        ctx.fillStyle = activeInputMode === "savage" ? "#fca5a5" : "#e2e8f0";
-                        ctx.font = "700 15px sans-serif";
-                        ctx.fillText((activeTypingText || "Message group chat...").slice(0, 56), 32, activeH - inputBarH + 42);
+                        drawChatScene();
                     }
 
                     // 15% LinkedIn safe-zone footer at bottom
@@ -1514,12 +1893,13 @@
                     ctx.fillRect(0, activeH, canvas.width, safeBottomH);
                     ctx.fillStyle = "#64748b";
                     ctx.font = "700 16px sans-serif";
+                    ctx.textAlign = "left";
                     ctx.fillText(episode.footerBadge || "15% SAFE ZONE", 24, activeH + 34);
                 }
 
                 resetPlayback(true);
                 recorder.start();
-                els.statusNote.textContent = "Recording 720x1280 .webm (with movie splash)... stops automatically at episode end.";
+                els.statusNote.textContent = "Recording 720x1280 .webm (with flashy glow entry/exit)... stops automatically at episode end.";
                 const frameTimer = setInterval(drawFrame, 33);
 
                 const finishWatcher = setInterval(() => {
