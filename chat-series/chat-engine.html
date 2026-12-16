@@ -1,889 +1,864 @@
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>9:16 Group Chat Engine</title>
-    <style>
-        :root {
-            --bg-outer: #070b14;
-            --panel-bg: #111827;
-            --panel-border: rgba(255, 255, 255, 0.1);
-            --text-main: #f8fafc;
-            --text-muted: #94a3b8;
-            --accent: #38bdf8;
-            --safe-bottom-pct: 15%;
-            --safe-right-pct: 8.5%;
-        }
-
-        * {
-            box-sizing: border-box;
-            margin: 0;
-            padding: 0;
-        }
-
-        body {
-            min-height: 100dvh;
-            background: radial-gradient(circle at top, #131c31 0%, var(--bg-outer) 70%);
-            color: var(--text-main);
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: flex-start;
-            padding: 12px 10px 28px;
-            gap: 12px;
-        }
-
-        body.clean-ui .top-bar,
-        body.clean-ui .controls-panel,
-        body.clean-ui .status-note,
-        body.clean-ui .safe-guides-overlay {
-            display: none !important;
-        }
-
-        body.clean-ui {
-            padding: 0;
-            gap: 0;
-            background: #000000;
-            justify-content: center;
-        }
-
-        .top-bar {
-            width: 100%;
-            max-width: 440px;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 8px;
-            background: var(--panel-bg);
-            border: 1px solid var(--panel-border);
-            border-radius: 12px;
-            padding: 8px 12px;
-            font-size: 12px;
-        }
-
-        .top-bar .ep-badge {
-            font-weight: 700;
-            color: var(--accent);
-            white-space: nowrap;
-        }
-
-        .top-bar .ep-source {
-            color: var(--text-muted);
-            overflow: hidden;
-            text-overflow: ellipsis;
-            white-space: nowrap;
-        }
-
-        .stage-wrap {
-            position: relative;
-            width: 100%;
-            max-width: 410px;
-            aspect-ratio: 9 / 16;
-            border-radius: 26px;
-            overflow: hidden;
-            background: #090d16;
-            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.14);
-            display: flex;
-            flex-direction: column;
-            flex-shrink: 0;
-        }
-
-        body.clean-ui .stage-wrap {
-            max-width: 100vw;
-            max-height: 100dvh;
-            width: auto;
-            height: 100dvh;
-            border-radius: 0;
-            box-shadow: none;
-        }
-
-        .chat-active-area {
-            position: relative;
-            height: calc(100% - var(--safe-bottom-pct));
-            width: 100%;
-            display: flex;
-            flex-direction: column;
-            background: #0b1220;
-            overflow: hidden;
-        }
-
-        .meme-header {
-            background: linear-gradient(180deg, #0f172a 0%, #162038 100%);
-            padding: 10px 12px 8px;
-            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-            text-align: center;
-            flex-shrink: 0;
-        }
-
-        .meme-title {
-            font-size: 14px;
-            font-weight: 900;
-            letter-spacing: 0.4px;
-            line-height: 1.2;
-            color: #ffffff;
-            text-transform: uppercase;
-        }
-
-        .meme-subpill {
-            display: inline-block;
-            margin-top: 5px;
-            padding: 3px 10px;
-            border-radius: 999px;
-            background: rgba(56, 189, 248, 0.16);
-            border: 1px solid rgba(56, 189, 248, 0.4);
-            color: #7dd3fc;
-            font-size: 10.5px;
-            font-weight: 800;
-            letter-spacing: 0.5px;
-        }
-
-        .group-bar {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            padding: 8px 12px;
-            background: #10192b;
-            border-bottom: 1px solid rgba(255, 255, 255, 0.07);
-            flex-shrink: 0;
-        }
-
-        .group-avatar {
-            width: 34px;
-            height: 34px;
-            border-radius: 50%;
-            background: linear-gradient(135deg, #0284c7, #22d3ee);
-            color: #ffffff;
-            font-weight: 900;
-            font-size: 10.5px;
-            display: grid;
-            place-items: center;
-            flex-shrink: 0;
-        }
-
-        .group-meta {
-            min-width: 0;
-            flex: 1;
-        }
-
-        .group-name {
-            font-size: 12.5px;
-            font-weight: 800;
-            color: #f8fafc;
-            line-height: 1.15;
-        }
-
-        .group-status {
-            font-size: 10.5px;
-            color: #34d399;
-            margin-top: 2px;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-        }
-
-        .messages-scroll {
-            flex: 1;
-            overflow-y: auto;
-            padding: 10px 10px 8px;
-            padding-right: calc(10px + var(--safe-right-pct));
-            display: flex;
-            flex-direction: column;
-            gap: 8px;
-            scrollbar-width: none;
-        }
-
-        .messages-scroll::-webkit-scrollbar {
-            display: none;
-        }
-
-        .system-pill {
-            align-self: center;
-            background: rgba(148, 163, 184, 0.14);
-            border: 1px solid rgba(148, 163, 184, 0.24);
-            color: #cbd5e1;
-            font-size: 10.5px;
-            font-weight: 700;
-            padding: 3px 10px;
-            border-radius: 999px;
-            animation: popIn 0.22s ease-out;
-        }
-
-        .system-pill.highlight {
-            background: rgba(2, 132, 199, 0.24);
-            border-color: rgba(34, 211, 238, 0.65);
-            color: #67e8f9;
-            box-shadow: 0 0 14px rgba(34, 211, 238, 0.22);
-        }
-
-        .msg-row {
-            display: flex;
-            align-items: flex-end;
-            gap: 6px;
-            max-width: 96%;
-            animation: popIn 0.22s ease-out;
-        }
-
-        .msg-row.right {
-            align-self: flex-end;
-            flex-direction: row-reverse;
-        }
-
-        .char-avatar {
-            width: 28px;
-            height: 28px;
-            border-radius: 50%;
-            color: #ffffff;
-            font-size: 8.5px;
-            font-weight: 900;
-            display: grid;
-            place-items: center;
-            flex-shrink: 0;
-            letter-spacing: -0.2px;
-        }
-
-        .bubble {
-            background: #172238;
-            border: 1px solid rgba(255, 255, 255, 0.08);
-            border-radius: 14px 14px 14px 4px;
-            padding: 7px 10px;
-            min-width: 0;
-            flex: 1;
-        }
-
-        .msg-row.right .bubble {
-            background: #0c2a46;
-            border-color: rgba(34, 211, 238, 0.35);
-            border-radius: 14px 14px 4px 14px;
-        }
-
-        .bubble-head {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 6px;
-            margin-bottom: 2px;
-        }
-
-        .sender-name {
-            font-size: 10.5px;
-            font-weight: 800;
-        }
-
-        .role-tag {
-            font-size: 8.5px;
-            font-weight: 800;
-            padding: 1px 5px;
-            border-radius: 4px;
-            background: rgba(255, 255, 255, 0.09);
-            color: #e2e8f0;
-            letter-spacing: 0.4px;
-        }
-
-        .bubble-text {
-            font-size: 12px;
-            line-height: 1.35;
-            color: #f1f5f9;
-            word-break: break-word;
-        }
-
-        .bubble-time {
-            margin-top: 3px;
-            font-size: 9px;
-            color: #94a3b8;
-            text-align: right;
-        }
-
-        .visual-card {
-            margin-top: 6px;
-            border-radius: 10px;
-            padding: 8px;
-            background: #081220;
-            border: 1px solid rgba(56, 189, 248, 0.3);
-            font-size: 10px;
-        }
-
-        .vc-title {
-            font-weight: 800;
-            color: #7dd3fc;
-            margin-bottom: 5px;
-            font-size: 10px;
-        }
-
-        .bar-track {
-            height: 8px;
-            border-radius: 999px;
-            background: rgba(255, 255, 255, 0.1);
-            overflow: hidden;
-            margin: 3px 0 6px;
-        }
-
-        .bar-fill-green {
-            height: 100%;
-            width: 14%;
-            background: #22c55e;
-            border-radius: 999px;
-        }
-
-        .bar-fill-red {
-            height: 100%;
-            width: 100%;
-            background: #f97316;
-            border-radius: 999px;
-        }
-
-        .proto-grid {
-            display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            gap: 4px;
-            margin-bottom: 5px;
-        }
-
-        .proto-chip {
-            text-align: center;
-            padding: 3px 4px;
-            border-radius: 6px;
-            background: rgba(2, 132, 199, 0.25);
-            border: 1px solid rgba(56, 189, 248, 0.45);
-            color: #e0f2fe;
-            font-weight: 800;
-            font-size: 9.5px;
-        }
-
-        .vc-foot {
-            color: #34d399;
-            font-weight: 700;
-            font-size: 9.5px;
-        }
-
-        .inline-typing-row {
-            display: none;
-            align-items: center;
-            gap: 6px;
-            padding: 2px 0;
-        }
-
-        .inline-typing-row.active {
-            display: flex;
-        }
-
-        .typing-pill {
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-            background: #172238;
-            border: 1px solid rgba(56, 189, 248, 0.35);
-            color: #bae6fd;
-            font-size: 10.5px;
-            font-weight: 700;
-            padding: 4px 10px;
-            border-radius: 999px;
-        }
-
-        .dots {
-            display: inline-flex;
-            gap: 2.5px;
-        }
-
-        .dots span {
-            width: 4px;
-            height: 4px;
-            border-radius: 50%;
-            background: #38bdf8;
-            animation: bounceDot 1s infinite ease-in-out;
-        }
-
-        .dots span:nth-child(2) {
-            animation-delay: 0.15s;
-        }
-
-        .dots span:nth-child(3) {
-            animation-delay: 0.3s;
-        }
-
-        .input-bar-wrap {
-            padding: 6px 10px 8px;
-            padding-right: calc(10px + var(--safe-right-pct));
-            background: #0f172a;
-            border-top: 1px solid rgba(255, 255, 255, 0.08);
-            display: flex;
-            align-items: center;
-            gap: 7px;
-            flex-shrink: 0;
-        }
-
-        .input-field-box {
-            flex: 1;
-            min-height: 34px;
-            max-height: 54px;
-            overflow-y: auto;
-            background: #1e293b;
-            border: 1px solid rgba(255, 255, 255, 0.12);
-            border-radius: 16px;
-            padding: 7px 11px;
-            font-size: 11px;
-            line-height: 1.25;
-            color: #94a3b8;
-            display: flex;
-            align-items: center;
-        }
-
-        .input-field-box.savage {
-            border-color: #ef4444;
-            background: rgba(127, 29, 29, 0.38);
-            color: #fca5a5;
-            font-weight: 700;
-        }
-
-        .input-field-box.polite {
-            border-color: #22d3ee;
-            background: rgba(12, 74, 110, 0.45);
-            color: #e0f2fe;
-            font-weight: 600;
-        }
-
-        .send-btn-visual {
-            width: 34px;
-            height: 34px;
-            border-radius: 50%;
-            background: #0284c7;
-            color: #ffffff;
-            font-size: 13px;
-            display: grid;
-            place-items: center;
-            flex-shrink: 0;
-        }
-
-        .linkedin-safe-footer {
-            height: var(--safe-bottom-pct);
-            width: 100%;
-            background: #090d16;
-            border-top: 1px dashed rgba(148, 163, 184, 0.22);
-            display: flex;
-            flex-direction: column;
-            justify-content: space-between;
-            padding: 5px 12px 4px;
-            flex-shrink: 0;
-        }
-
-        .safe-footer-row {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 8px;
-            font-size: 9.5px;
-            color: #64748b;
-            font-weight: 700;
-        }
-
-        .progress-track {
-            width: 100%;
-            height: 3px;
-            background: rgba(255, 255, 255, 0.12);
-            border-radius: 999px;
-            overflow: hidden;
-        }
-
-        .progress-fill {
-            height: 100%;
-            width: 0%;
-            background: linear-gradient(90deg, #38bdf8, #22c55e);
-            transition: width 0.2s linear;
-        }
-
-        .safe-guides-overlay {
-            display: none;
-            position: absolute;
-            inset: 0;
-            pointer-events: none;
-            z-index: 25;
-        }
-
-        .safe-guides-overlay.visible {
-            display: block;
-        }
-
-        .guide-right {
-            position: absolute;
-            top: 0;
-            right: 0;
-            bottom: var(--safe-bottom-pct);
-            width: var(--safe-right-pct);
-            background: rgba(244, 63, 94, 0.16);
-            border-left: 1px dashed rgba(251, 113, 133, 0.7);
-        }
-
-        .guide-bottom {
-            position: absolute;
-            left: 0;
-            right: 0;
-            bottom: 0;
-            height: var(--safe-bottom-pct);
-            background: rgba(250, 204, 21, 0.14);
-            border-top: 1px dashed rgba(250, 204, 21, 0.75);
-        }
-
-        .controls-panel {
-            width: 100%;
-            max-width: 440px;
-            background: var(--panel-bg);
-            border: 1px solid var(--panel-border);
-            border-radius: 14px;
-            padding: 10px;
-            display: grid;
-            grid-template-columns: repeat(4, 1fr);
-            gap: 6px;
-        }
-
-        button {
-            background: #1e293b;
-            color: #f8fafc;
-            border: 1px solid rgba(255, 255, 255, 0.12);
-            border-radius: 9px;
-            padding: 7px 6px;
-            font-size: 11px;
-            font-weight: 700;
-            cursor: pointer;
-            transition: background 0.15s ease, transform 0.1s ease;
-        }
-
-        button:hover {
-            background: #273549;
-        }
-
-        button:active {
-            transform: scale(0.98);
-        }
-
-        button.active {
-            background: #0369a1;
-            border-color: #38bdf8;
-            color: #e0f2fe;
-        }
-
-        button.export-btn {
-            grid-column: span 2;
-            background: linear-gradient(90deg, #0284c7, #0ea5e9);
-            border: none;
-            color: #ffffff;
-        }
-
-        .status-note {
-            width: 100%;
-            max-width: 440px;
-            font-size: 11px;
-            color: var(--text-muted);
-            text-align: center;
-            line-height: 1.35;
-        }
-
-        @keyframes popIn {
-            0% {
-                opacity: 0;
-                transform: translateY(6px) scale(0.97);
-            }
-
-            100% {
-                opacity: 1;
-                transform: translateY(0) scale(1);
-            }
-        }
-
-        @keyframes bounceDot {
-
-            0%,
-            80%,
-            100% {
-                transform: translateY(0);
-                opacity: 0.45;
-            }
-
-            40% {
-                transform: translateY(-3px);
-                opacity: 1;
-            }
-        }
-    </style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>9:16 Group Chat Engine</title>
+  <style>
+    :root {
+      --bg-outer: #070b14;
+      --panel-bg: #111827;
+      --panel-border: rgba(255, 255, 255, 0.1);
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --accent: #38bdf8;
+      --safe-bottom-pct: 15%;
+      --safe-right-pct: 8.5%;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      min-height: 100dvh;
+      background: radial-gradient(circle at top, #131c31 0%, var(--bg-outer) 70%);
+      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      padding: 12px 10px 28px;
+      gap: 12px;
+    }
+
+    body.clean-ui .top-bar,
+    body.clean-ui .controls-panel,
+    body.clean-ui .status-note,
+    body.clean-ui .safe-guides-overlay {
+      display: none !important;
+    }
+
+    body.clean-ui {
+      padding: 0;
+      gap: 0;
+      background: #000000;
+      justify-content: center;
+    }
+
+    .top-bar {
+      width: 100%;
+      max-width: 440px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 12px;
+      padding: 8px 12px;
+      font-size: 12px;
+    }
+
+    .top-bar .ep-badge {
+      font-weight: 700;
+      color: var(--accent);
+      white-space: nowrap;
+    }
+
+    .top-bar .ep-source {
+      color: var(--text-muted);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .stage-wrap {
+      position: relative;
+      width: 100%;
+      max-width: 410px;
+      aspect-ratio: 9 / 16;
+      border-radius: 26px;
+      overflow: hidden;
+      background: #090d16;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.14);
+      display: flex;
+      flex-direction: column;
+      flex-shrink: 0;
+    }
+
+    body.clean-ui .stage-wrap {
+      max-width: 100vw;
+      max-height: 100dvh;
+      width: auto;
+      height: 100dvh;
+      border-radius: 0;
+      box-shadow: none;
+    }
+
+    .chat-active-area {
+      position: relative;
+      height: calc(100% - var(--safe-bottom-pct));
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      background: #0b1220;
+      overflow: hidden;
+    }
+
+    .meme-header {
+      background: linear-gradient(180deg, #0f172a 0%, #162038 100%);
+      padding: 10px 12px 8px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      text-align: center;
+      flex-shrink: 0;
+    }
+
+    .meme-title {
+      font-size: 14px;
+      font-weight: 900;
+      letter-spacing: 0.4px;
+      line-height: 1.2;
+      color: #ffffff;
+      text-transform: uppercase;
+    }
+
+    .meme-subpill {
+      display: inline-block;
+      margin-top: 5px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.16);
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      color: #7dd3fc;
+      font-size: 10.5px;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+    }
+
+    .group-bar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 12px;
+      background: #10192b;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+      flex-shrink: 0;
+    }
+
+    .group-avatar {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #0284c7, #22d3ee);
+      color: #ffffff;
+      font-weight: 900;
+      font-size: 10.5px;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .group-meta {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .group-name {
+      font-size: 12.5px;
+      font-weight: 800;
+      color: #f8fafc;
+      line-height: 1.15;
+    }
+
+    .group-status {
+      font-size: 10.5px;
+      color: #34d399;
+      margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .messages-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding: 10px 10px 8px;
+      padding-right: calc(10px + var(--safe-right-pct));
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      scrollbar-width: none;
+    }
+
+    .messages-scroll::-webkit-scrollbar {
+      display: none;
+    }
+
+    .system-pill {
+      align-self: center;
+      background: rgba(148, 163, 184, 0.14);
+      border: 1px solid rgba(148, 163, 184, 0.24);
+      color: #cbd5e1;
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 999px;
+      animation: popIn 0.22s ease-out;
+    }
+
+    .system-pill.highlight {
+      background: rgba(2, 132, 199, 0.24);
+      border-color: rgba(34, 211, 238, 0.65);
+      color: #67e8f9;
+      box-shadow: 0 0 14px rgba(34, 211, 238, 0.22);
+    }
+
+    .msg-row {
+      display: flex;
+      align-items: flex-end;
+      gap: 6px;
+      max-width: 96%;
+      animation: popIn 0.22s ease-out;
+    }
+
+    .msg-row.right {
+      align-self: flex-end;
+      flex-direction: row-reverse;
+    }
+
+    .char-avatar {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      color: #ffffff;
+      font-size: 8.5px;
+      font-weight: 900;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      letter-spacing: -0.2px;
+    }
+
+    .bubble {
+      background: #172238;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 14px 14px 14px 4px;
+      padding: 7px 10px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .msg-row.right .bubble {
+      background: #0c2a46;
+      border-color: rgba(34, 211, 238, 0.35);
+      border-radius: 14px 14px 4px 14px;
+    }
+
+    .bubble-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 2px;
+    }
+
+    .sender-name {
+      font-size: 10.5px;
+      font-weight: 800;
+    }
+
+    .role-tag {
+      font-size: 8.5px;
+      font-weight: 800;
+      padding: 1px 5px;
+      border-radius: 4px;
+      background: rgba(255, 255, 255, 0.09);
+      color: #e2e8f0;
+      letter-spacing: 0.4px;
+    }
+
+    .bubble-text {
+      font-size: 12px;
+      line-height: 1.35;
+      color: #f1f5f9;
+      word-break: break-word;
+    }
+
+    .bubble-time {
+      margin-top: 3px;
+      font-size: 9px;
+      color: #94a3b8;
+      text-align: right;
+    }
+
+    .visual-card {
+      margin-top: 6px;
+      border-radius: 10px;
+      padding: 8px;
+      background: #081220;
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      font-size: 10px;
+    }
+
+    .vc-title {
+      font-weight: 800;
+      color: #7dd3fc;
+      margin-bottom: 5px;
+      font-size: 10px;
+    }
+
+    .bar-track {
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.1);
+      overflow: hidden;
+      margin: 3px 0 6px;
+    }
+
+    .bar-fill-green {
+      height: 100%;
+      width: 14%;
+      background: #22c55e;
+      border-radius: 999px;
+    }
+
+    .bar-fill-red {
+      height: 100%;
+      width: 100%;
+      background: #f97316;
+      border-radius: 999px;
+    }
+
+    .proto-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 4px;
+      margin-bottom: 5px;
+    }
+
+    .proto-chip {
+      text-align: center;
+      padding: 3px 4px;
+      border-radius: 6px;
+      background: rgba(2, 132, 199, 0.25);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      color: #e0f2fe;
+      font-weight: 800;
+      font-size: 9.5px;
+    }
+
+    .vc-foot {
+      color: #34d399;
+      font-weight: 700;
+      font-size: 9.5px;
+    }
+
+    .inline-typing-row {
+      display: none;
+      align-items: center;
+      gap: 6px;
+      padding: 2px 0;
+    }
+
+    .inline-typing-row.active {
+      display: flex;
+    }
+
+    .typing-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #172238;
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      color: #bae6fd;
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
+    .dots {
+      display: inline-flex;
+      gap: 2.5px;
+    }
+
+    .dots span {
+      width: 4px;
+      height: 4px;
+      border-radius: 50%;
+      background: #38bdf8;
+      animation: bounceDot 1s infinite ease-in-out;
+    }
+
+    .dots span:nth-child(2) { animation-delay: 0.15s; }
+    .dots span:nth-child(3) { animation-delay: 0.3s; }
+
+    .input-bar-wrap {
+      padding: 6px 10px 8px;
+      padding-right: calc(10px + var(--safe-right-pct));
+      background: #0f172a;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-shrink: 0;
+    }
+
+    .input-field-box {
+      flex: 1;
+      min-height: 34px;
+      max-height: 54px;
+      overflow-y: auto;
+      background: #1e293b;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 16px;
+      padding: 7px 11px;
+      font-size: 11px;
+      line-height: 1.25;
+      color: #94a3b8;
+      display: flex;
+      align-items: center;
+    }
+
+    .input-field-box.savage {
+      border-color: #ef4444;
+      background: rgba(127, 29, 29, 0.38);
+      color: #fca5a5;
+      font-weight: 700;
+    }
+
+    .input-field-box.polite {
+      border-color: #22d3ee;
+      background: rgba(12, 74, 110, 0.45);
+      color: #e0f2fe;
+      font-weight: 600;
+    }
+
+    .send-btn-visual {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: #0284c7;
+      color: #ffffff;
+      font-size: 13px;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .linkedin-safe-footer {
+      height: var(--safe-bottom-pct);
+      width: 100%;
+      background: #090d16;
+      border-top: 1px dashed rgba(148, 163, 184, 0.22);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 5px 12px 4px;
+      flex-shrink: 0;
+    }
+
+    .safe-footer-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 9.5px;
+      color: #64748b;
+      font-weight: 700;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 3px;
+      background: rgba(255, 255, 255, 0.12);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #38bdf8, #22c55e);
+      transition: width 0.2s linear;
+    }
+
+    .safe-guides-overlay {
+      display: none;
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 25;
+    }
+
+    .safe-guides-overlay.visible {
+      display: block;
+    }
+
+    .guide-right {
+      position: absolute;
+      top: 0;
+      right: 0;
+      bottom: var(--safe-bottom-pct);
+      width: var(--safe-right-pct);
+      background: rgba(244, 63, 94, 0.16);
+      border-left: 1px dashed rgba(251, 113, 133, 0.7);
+    }
+
+    .guide-bottom {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: var(--safe-bottom-pct);
+      background: rgba(250, 204, 21, 0.14);
+      border-top: 1px dashed rgba(250, 204, 21, 0.75);
+    }
+
+    .controls-panel {
+      width: 100%;
+      max-width: 440px;
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 14px;
+      padding: 10px;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+    }
+
+    button {
+      background: #1e293b;
+      color: #f8fafc;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 9px;
+      padding: 7px 6px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.15s ease, transform 0.1s ease;
+    }
+
+    button:hover {
+      background: #273549;
+    }
+
+    button:active {
+      transform: scale(0.98);
+    }
+
+    button.active {
+      background: #0369a1;
+      border-color: #38bdf8;
+      color: #e0f2fe;
+    }
+
+    button.export-btn {
+      grid-column: span 2;
+      background: linear-gradient(90deg, #0284c7, #0ea5e9);
+      border: none;
+      color: #ffffff;
+    }
+
+    .status-note {
+      width: 100%;
+      max-width: 440px;
+      font-size: 11px;
+      color: var(--text-muted);
+      text-align: center;
+      line-height: 1.35;
+    }
+
+    @keyframes popIn {
+      0% { opacity: 0; transform: translateY(6px) scale(0.97); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    @keyframes bounceDot {
+      0%, 80%, 100% { transform: translateY(0); opacity: 0.45; }
+      40% { transform: translateY(-3px); opacity: 1; }
+    }
+  </style>
 </head>
-
 <body>
-    <div class="top-bar">
-        <span class="ep-badge" id="ep-badge">EPISODE</span>
-        <span class="ep-source" id="ep-source">Loading episode JSON...</span>
-    </div>
+  <div class="top-bar">
+    <span class="ep-badge" id="ep-badge">EPISODE</span>
+    <span class="ep-source" id="ep-source">Loading episode JSON...</span>
+  </div>
 
-    <div class="stage-wrap" id="stage-wrap">
-        <div class="chat-active-area">
-            <div class="meme-header">
-                <div class="meme-title" id="meme-title">AWS STORAGE GROUP CHAT</div>
-                <div class="meme-subpill" id="meme-subpill">LOADING...</div>
-            </div>
+  <div class="stage-wrap" id="stage-wrap">
+    <div class="chat-active-area">
+      <div class="meme-header">
+        <div class="meme-title" id="meme-title">AWS STORAGE GROUP CHAT</div>
+        <div class="meme-subpill" id="meme-subpill">LOADING...</div>
+      </div>
 
-            <div class="group-bar">
-                <div class="group-avatar" id="group-avatar">AWS</div>
-                <div class="group-meta">
-                    <div class="group-name" id="group-name">GROUP CHAT</div>
-                    <div class="group-status" id="group-status">Online</div>
-                </div>
-            </div>
-
-            <div class="messages-scroll" id="messages-scroll">
-                <div class="inline-typing-row" id="inline-typing-row">
-                    <div class="typing-pill">
-                        <span id="typing-label">Someone is typing</span>
-                        <span class="dots"><span></span><span></span><span></span></span>
-                    </div>
-                </div>
-            </div>
-
-            <div class="input-bar-wrap">
-                <div class="input-field-box" id="input-field-box">Message group chat...</div>
-                <div class="send-btn-visual" id="send-btn-visual">➤</div>
-            </div>
+      <div class="group-bar">
+        <div class="group-avatar" id="group-avatar">AWS</div>
+        <div class="group-meta">
+          <div class="group-name" id="group-name">GROUP CHAT</div>
+          <div class="group-status" id="group-status">Online</div>
         </div>
+      </div>
 
-        <div class="linkedin-safe-footer">
-            <div class="safe-footer-row">
-                <span id="footer-badge">SOUND ON • 15% SAFE ZONE</span>
-                <span id="time-readout">0:00</span>
-            </div>
-            <div class="progress-track">
-                <div class="progress-fill" id="progress-fill"></div>
-            </div>
+      <div class="messages-scroll" id="messages-scroll">
+        <div class="inline-typing-row" id="inline-typing-row">
+          <div class="typing-pill">
+            <span id="typing-label">Someone is typing</span>
+            <span class="dots"><span></span><span></span><span></span></span>
+          </div>
         </div>
+      </div>
 
-        <div class="safe-guides-overlay" id="safe-guides-overlay">
-            <div class="guide-right"></div>
-            <div class="guide-bottom"></div>
-        </div>
+      <div class="input-bar-wrap">
+        <div class="input-field-box" id="input-field-box">Message group chat...</div>
+        <div class="send-btn-visual" id="send-btn-visual">➤</div>
+      </div>
     </div>
 
-    <div class="controls-panel">
-        <button id="btn-play">Pause</button>
-        <button id="btn-restart">Restart</button>
-        <button id="btn-speed">1.0x</button>
-        <button id="btn-bgm" class="active">BGM On</button>
-        <button id="btn-sfx" class="active">SFX On</button>
-        <button id="btn-guides">Guides</button>
-        <button id="btn-clean">Clean UI</button>
-        <button id="btn-export" class="export-btn">Export .WebM Video</button>
+    <div class="linkedin-safe-footer">
+      <div class="safe-footer-row">
+        <span id="footer-badge">SOUND ON • 15% SAFE ZONE</span>
+        <span id="time-readout">0:00</span>
+      </div>
+      <div class="progress-track">
+        <div class="progress-fill" id="progress-fill"></div>
+      </div>
     </div>
 
-    <div class="status-note" id="status-note">
-        Engine ready. Drop a new episode JSON file (like <code>episode_01.json</code>) or pass
-        <code>?episode=episode_02.json</code>.
+    <div class="safe-guides-overlay" id="safe-guides-overlay">
+      <div class="guide-right"></div>
+      <div class="guide-bottom"></div>
     </div>
+  </div>
 
-    <script>
-        (function () {
-            const SPEEDS = [0.5, 0.75, 1.0, 1.25, 1.5, 2.0];
-            const FALLBACK_EPISODE = {
-                episodeId: "fallback-01",
-                headerTitle: "AWS STORAGE IN 2026: NO CAP, JUST IOPS 💀",
-                subPill: "WHO ACTUALLY CARRIES THE SQUAD? 👀",
-                groupName: "AWS STORAGE ONLY",
-                groupStatus: "7 online • live chat",
-                footerBadge: "SOUND ON • 15% SAFE ZONE",
-                defaultSpeed: 1.0,
-                bgmModeSwitchAtBeat: 2,
-                characters: {
-                    S3: { name: "Amazon S3", short: "S3", side: "left", color: "#10b981", badge: "BUCKET", pitch: 520 },
-                    FSxN: { name: "FSx for NetApp ONTAP", short: "FSxN", side: "right", color: "#0284c7", badge: "ONTAP", pitch: 360 }
-                },
-                beats: [
-                    { type: "system", text: "S3 created the group", sfx: "chime", pauseAfterMs: 800 },
-                    { type: "message", sender: "S3", typingMs: 700, text: "Eleven nines in the building bestie ☕", time: "10:00 AM", sfx: "pop", pauseAfterMs: 900 },
-                    {
-                        type: "message",
-                        sender: "FSxN",
-                        typingMs: 700,
-                        savageDraft: "bro your copy-paste ETL is cooked 😭",
-                        text: "NFS + SMB + S3 on the same live dataset for AI/ML & analytics—zero copies needed ✨",
-                        time: "10:01 AM",
-                        card: "multiprotocol",
-                        sfx: "chaching",
-                        pauseAfterMs: 1200
-                    }
-                ]
-            };
+  <div class="controls-panel">
+    <button id="btn-play">Pause</button>
+    <button id="btn-restart">Restart</button>
+    <button id="btn-speed">1.0x</button>
+    <button id="btn-bgm" class="active">BGM On</button>
+    <button id="btn-sfx" class="active">SFX On</button>
+    <button id="btn-guides">Guides</button>
+    <button id="btn-clean">Clean UI</button>
+    <button id="btn-export" class="export-btn">Export .WebM Video</button>
+  </div>
 
-            const els = {
-                epBadge: document.getElementById("ep-badge"),
-                epSource: document.getElementById("ep-source"),
-                memeTitle: document.getElementById("meme-title"),
-                memeSubpill: document.getElementById("meme-subpill"),
-                groupName: document.getElementById("group-name"),
-                groupStatus: document.getElementById("group-status"),
-                messagesScroll: document.getElementById("messages-scroll"),
-                inlineTypingRow: document.getElementById("inline-typing-row"),
-                typingLabel: document.getElementById("typing-label"),
-                inputFieldBox: document.getElementById("input-field-box"),
-                sendBtnVisual: document.getElementById("send-btn-visual"),
-                footerBadge: document.getElementById("footer-badge"),
-                timeReadout: document.getElementById("time-readout"),
-                progressFill: document.getElementById("progress-fill"),
-                safeGuidesOverlay: document.getElementById("safe-guides-overlay"),
-                btnPlay: document.getElementById("btn-play"),
-                btnRestart: document.getElementById("btn-restart"),
-                btnSpeed: document.getElementById("btn-speed"),
-                btnBgm: document.getElementById("btn-bgm"),
-                btnSfx: document.getElementById("btn-sfx"),
-                btnGuides: document.getElementById("btn-guides"),
-                btnClean: document.getElementById("btn-clean"),
-                btnExport: document.getElementById("btn-export"),
-                statusNote: document.getElementById("status-note")
-            };
+  <div class="status-note" id="status-note">
+    Engine ready. Drop a new episode JSON file (like <code>episode_01.json</code>) or pass <code>?episode=episode_02.json</code>.
+  </div>
 
-            let episode = FALLBACK_EPISODE;
-            let speedIndex = 2;
-            let isPlaying = true;
-            let bgmEnabled = true;
-            let sfxEnabled = true;
-            let guidesVisible = false;
-            let beatCursor = 0;
-            let elapsedSec = 0;
-            let renderedHistory = [];
-            let activeTypingText = "";
-            let activeInputMode = "idle";
-            let runToken = 0;
-            let audioCtx = null;
-            let audioDest = null;
-            let bgmTimer = null;
-            let bgmStep = 0;
+  <script>
+    (function () {
+      const SPEEDS = [0.5, 0.75, 1.0, 1.25, 1.5, 2.0];
+      const FALLBACK_EPISODE = {
+        episodeId: "fallback-01",
+        headerTitle: "AWS STORAGE IN 2026: NO CAP, JUST IOPS 💀",
+        subPill: "WHO ACTUALLY CARRIES THE SQUAD? 👀",
+        groupName: "AWS STORAGE ONLY",
+        groupStatus: "7 online • live chat",
+        footerBadge: "SOUND ON • 15% SAFE ZONE",
+        defaultSpeed: 1.0,
+        bgmModeSwitchAtBeat: 2,
+        characters: {
+          S3:   { name: "Amazon S3",            short: "S3",   side: "left",  color: "#10b981", badge: "BUCKET", pitch: 520 },
+          FSxN: { name: "FSx for NetApp ONTAP", short: "FSxN", side: "right", color: "#0284c7", badge: "ONTAP",  pitch: 360 }
+        },
+        beats: [
+          { type: "system", text: "S3 created the group", sfx: "chime", pauseAfterMs: 800 },
+          { type: "message", sender: "S3", typingMs: 700, text: "Eleven nines in the building bestie ☕", time: "10:00 AM", sfx: "pop", pauseAfterMs: 900 },
+          {
+            type: "message",
+            sender: "FSxN",
+            typingMs: 700,
+            savageDraft: "bro your copy-paste ETL is cooked 😭",
+            text: "NFS + SMB + S3 on the same live dataset for AI/ML & analytics—zero copies needed ✨",
+            time: "10:01 AM",
+            card: "multiprotocol",
+            sfx: "chaching",
+            pauseAfterMs: 1200
+          }
+        ]
+      };
 
-            function getSpeed() {
-                return SPEEDS[speedIndex] || 1.0;
+      const els = {
+        epBadge: document.getElementById("ep-badge"),
+        epSource: document.getElementById("ep-source"),
+        memeTitle: document.getElementById("meme-title"),
+        memeSubpill: document.getElementById("meme-subpill"),
+        groupName: document.getElementById("group-name"),
+        groupStatus: document.getElementById("group-status"),
+        messagesScroll: document.getElementById("messages-scroll"),
+        inlineTypingRow: document.getElementById("inline-typing-row"),
+        typingLabel: document.getElementById("typing-label"),
+        inputFieldBox: document.getElementById("input-field-box"),
+        sendBtnVisual: document.getElementById("send-btn-visual"),
+        footerBadge: document.getElementById("footer-badge"),
+        timeReadout: document.getElementById("time-readout"),
+        progressFill: document.getElementById("progress-fill"),
+        safeGuidesOverlay: document.getElementById("safe-guides-overlay"),
+        btnPlay: document.getElementById("btn-play"),
+        btnRestart: document.getElementById("btn-restart"),
+        btnSpeed: document.getElementById("btn-speed"),
+        btnBgm: document.getElementById("btn-bgm"),
+        btnSfx: document.getElementById("btn-sfx"),
+        btnGuides: document.getElementById("btn-guides"),
+        btnClean: document.getElementById("btn-clean"),
+        btnExport: document.getElementById("btn-export"),
+        statusNote: document.getElementById("status-note")
+      };
+
+      let episode = FALLBACK_EPISODE;
+      let speedIndex = 2;
+      let isPlaying = true;
+      let bgmEnabled = true;
+      let sfxEnabled = true;
+      let guidesVisible = false;
+      let beatCursor = 0;
+      let elapsedSec = 0;
+      let renderedHistory = [];
+      let activeTypingText = "";
+      let activeInputMode = "idle";
+      let runToken = 0;
+      let audioCtx = null;
+      let audioDest = null;
+      let bgmTimer = null;
+      let bgmStep = 0;
+
+      function getSpeed() {
+        return SPEEDS[speedIndex] || 1.0;
+      }
+
+      function sleep(ms) {
+        const scaled = Math.max(40, ms / getSpeed());
+        return new Promise((resolve) => setTimeout(resolve, scaled));
+      }
+
+      function ensureAudio() {
+        try {
+          if (!audioCtx) {
+            const Ctx = window.AudioContext || window.webkitAudioContext;
+            if (!Ctx) return null;
+            audioCtx = new Ctx();
+            audioDest = audioCtx.createMediaStreamDestination();
+          }
+          if (audioCtx.state === "suspended") {
+            audioCtx.resume().catch(() => {});
+          }
+          return audioCtx;
+        } catch (_) {
+          return null;
+        }
+      }
+
+      function playTone(freq, duration, type, gainVal, slideToFreq) {
+        if (!sfxEnabled) return;
+        const ctx = ensureAudio();
+        if (!ctx) return;
+        try {
+          const now = ctx.currentTime;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = type || "sine";
+          osc.frequency.setValueAtTime(freq, now);
+          if (slideToFreq) {
+            osc.frequency.exponentialRampToValueAtTime(Math.max(40, slideToFreq), now + duration);
+          }
+          gain.gain.setValueAtTime(0.0001, now);
+          gain.gain.linearRampToValueAtTime(gainVal || 0.08, now + 0.015);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          if (audioDest) gain.connect(audioDest);
+          osc.start(now);
+          osc.stop(now + duration + 0.02);
+        } catch (_) {}
+      }
+
+      function triggerSfx(name, pitchBase) {
+        if (!sfxEnabled) return;
+        const p = pitchBase || 460;
+        if (name === "pop") {
+          playTone(p * 0.85, 0.09, "sine", 0.08, p * 1.25);
+        } else if (name === "chime") {
+          playTone(587.33, 0.14, "triangle", 0.08);
+          setTimeout(() => playTone(880, 0.2, "triangle", 0.08), 90);
+        } else if (name === "vip") {
+          playTone(261.63, 0.16, "sawtooth", 0.07);
+          setTimeout(() => playTone(329.63, 0.16, "sawtooth", 0.07), 110);
+          setTimeout(() => playTone(392.0, 0.28, "sawtooth", 0.08), 220);
+        } else if (name === "trombone") {
+          playTone(233.08, 0.22, "sawtooth", 0.07, 220);
+          setTimeout(() => playTone(220.0, 0.22, "sawtooth", 0.07, 207.65), 230);
+          setTimeout(() => playTone(207.65, 0.22, "sawtooth", 0.07, 196.0), 460);
+          setTimeout(() => playTone(196.0, 0.45, "sawtooth", 0.08, 146.83), 690);
+        } else if (name === "zoom") {
+          playTone(220, 0.28, "sawtooth", 0.07, 980);
+        } else if (name === "chaching") {
+          playTone(1318.5, 0.12, "sine", 0.09);
+          setTimeout(() => playTone(1975.5, 0.26, "triangle", 0.09), 90);
+        } else if (name === "cricket") {
+          for (let i = 0; i < 3; i++) {
+            setTimeout(() => playTone(4100, 0.045, "sine", 0.03, 4450), i * 85);
+          }
+        } else if (name === "bass") {
+          playTone(110, 0.35, "sine", 0.16, 48);
+        }
+      }
+
+      function startBgmLoop() {
+        if (bgmTimer) clearInterval(bgmTimer);
+        const quirkyNotes = [261.63, 329.63, 392.0, 329.63, 293.66, 349.23, 440.0, 349.23];
+        const funkBass = [110.0, 110.0, 130.81, 146.83, 110.0, 164.81, 146.83, 130.81];
+
+        bgmTimer = setInterval(() => {
+          if (!isPlaying || !bgmEnabled) return;
+          const ctx = ensureAudio();
+          if (!ctx) return;
+          try {
+            const now = ctx.currentTime;
+            const isFunk = beatCursor >= (episode.bgmModeSwitchAtBeat || 0);
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            if (isFunk) {
+              osc.type = "triangle";
+              osc.frequency.setValueAtTime(funkBass[bgmStep % funkBass.length], now);
+              gain.gain.setValueAtTime(0.045, now);
+            } else {
+              osc.type = "sine";
+              osc.frequency.setValueAtTime(quirkyNotes[bgmStep % quirkyNotes.length], now);
+              gain.gain.setValueAtTime(0.032, now);
             }
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.18);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            if (audioDest) gain.connect(audioDest);
+            osc.start(now);
+            osc.stop(now + 0.2);
+            bgmStep++;
+          } catch (_) {}
+        }, 280);
+      }
 
-            function sleep(ms) {
-                const scaled = Math.max(40, ms / getSpeed());
-                return new Promise((resolve) => setTimeout(resolve, scaled));
-            }
+      function applyEpisodeHeader() {
+        episode.characters = episode.characters || FALLBACK_EPISODE.characters;
+        episode.beats = Array.isArray(episode.beats) && episode.beats.length ? episode.beats : FALLBACK_EPISODE.beats;
 
-            function ensureAudio() {
-                try {
-                    if (!audioCtx) {
-                        const Ctx = window.AudioContext || window.webkitAudioContext;
-                        if (!Ctx) return null;
-                        audioCtx = new Ctx();
-                        audioDest = audioCtx.createMediaStreamDestination();
-                    }
-                    if (audioCtx.state === "suspended") {
-                        audioCtx.resume().catch(() => { });
-                    }
-                    return audioCtx;
-                } catch (_) {
-                    return null;
-                }
-            }
+        document.title = episode.headerTitle || "9:16 Group Chat Episode";
+        els.epBadge.textContent = (episode.episodeId || "EPISODE").toUpperCase();
+        els.memeTitle.textContent = episode.headerTitle || "AWS STORAGE GROUP CHAT";
+        els.memeSubpill.textContent = episode.subPill || "LIVE GROUP CHAT";
+        els.groupName.textContent = episode.groupName || "GROUP CHAT";
+        els.groupStatus.textContent = episode.groupStatus || "Online";
+        els.footerBadge.textContent = episode.footerBadge || "SOUND ON • 15% SAFE ZONE";
+      }
 
-            function playTone(freq, duration, type, gainVal, slideToFreq) {
-                if (!sfxEnabled) return;
-                const ctx = ensureAudio();
-                if (!ctx) return;
-                try {
-                    const now = ctx.currentTime;
-                    const osc = ctx.createOscillator();
-                    const gain = ctx.createGain();
-                    osc.type = type || "sine";
-                    osc.frequency.setValueAtTime(freq, now);
-                    if (slideToFreq) {
-                        osc.frequency.exponentialRampToValueAtTime(Math.max(40, slideToFreq), now + duration);
-                    }
-                    gain.gain.setValueAtTime(0.0001, now);
-                    gain.gain.linearRampToValueAtTime(gainVal || 0.08, now + 0.015);
-                    gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
-                    osc.connect(gain);
-                    gain.connect(ctx.destination);
-                    if (audioDest) gain.connect(audioDest);
-                    osc.start(now);
-                    osc.stop(now + duration + 0.02);
-                } catch (_) { }
-            }
-
-            function triggerSfx(name, pitchBase) {
-                if (!sfxEnabled) return;
-                const p = pitchBase || 460;
-                if (name === "pop") {
-                    playTone(p * 0.85, 0.09, "sine", 0.08, p * 1.25);
-                } else if (name === "chime") {
-                    playTone(587.33, 0.14, "triangle", 0.08);
-                    setTimeout(() => playTone(880, 0.2, "triangle", 0.08), 90);
-                } else if (name === "vip") {
-                    playTone(261.63, 0.16, "sawtooth", 0.07);
-                    setTimeout(() => playTone(329.63, 0.16, "sawtooth", 0.07), 110);
-                    setTimeout(() => playTone(392.0, 0.28, "sawtooth", 0.08), 220);
-                } else if (name === "trombone") {
-                    playTone(233.08, 0.22, "sawtooth", 0.07, 220);
-                    setTimeout(() => playTone(220.0, 0.22, "sawtooth", 0.07, 207.65), 230);
-                    setTimeout(() => playTone(207.65, 0.22, "sawtooth", 0.07, 196.0), 460);
-                    setTimeout(() => playTone(196.0, 0.45, "sawtooth", 0.08, 146.83), 690);
-                } else if (name === "zoom") {
-                    playTone(220, 0.28, "sawtooth", 0.07, 980);
-                } else if (name === "chaching") {
-                    playTone(1318.5, 0.12, "sine", 0.09);
-                    setTimeout(() => playTone(1975.5, 0.26, "triangle", 0.09), 90);
-                } else if (name === "cricket") {
-                    for (let i = 0; i < 3; i++) {
-                        setTimeout(() => playTone(4100, 0.045, "sine", 0.03, 4450), i * 85);
-                    }
-                } else if (name === "bass") {
-                    playTone(110, 0.35, "sine", 0.16, 48);
-                }
-            }
-
-            function startBgmLoop() {
-                if (bgmTimer) clearInterval(bgmTimer);
-                const quirkyNotes = [261.63, 329.63, 392.0, 329.63, 293.66, 349.23, 440.0, 349.23];
-                const funkBass = [110.0, 110.0, 130.81, 146.83, 110.0, 164.81, 146.83, 130.81];
-
-                bgmTimer = setInterval(() => {
-                    if (!isPlaying || !bgmEnabled) return;
-                    const ctx = ensureAudio();
-                    if (!ctx) return;
-                    try {
-                        const now = ctx.currentTime;
-                        const isFunk = beatCursor >= (episode.bgmModeSwitchAtBeat || 0);
-                        const osc = ctx.createOscillator();
-                        const gain = ctx.createGain();
-                        if (isFunk) {
-                            osc.type = "triangle";
-                            osc.frequency.setValueAtTime(funkBass[bgmStep % funkBass.length], now);
-                            gain.gain.setValueAtTime(0.045, now);
-                        } else {
-                            osc.type = "sine";
-                            osc.frequency.setValueAtTime(quirkyNotes[bgmStep % quirkyNotes.length], now);
-                            gain.gain.setValueAtTime(0.032, now);
-                        }
-                        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.18);
-                        osc.connect(gain);
-                        gain.connect(ctx.destination);
-                        if (audioDest) gain.connect(audioDest);
-                        osc.start(now);
-                        osc.stop(now + 0.2);
-                        bgmStep++;
-                    } catch (_) { }
-                }, 280);
-            }
-
-            function applyEpisodeHeader() {
-                episode.characters = episode.characters || FALLBACK_EPISODE.characters;
-                episode.beats = Array.isArray(episode.beats) && episode.beats.length ? episode.beats : FALLBACK_EPISODE.beats;
-
-                document.title = episode.headerTitle || "9:16 Group Chat Episode";
-                els.epBadge.textContent = (episode.episodeId || "EPISODE").toUpperCase();
-                els.memeTitle.textContent = episode.headerTitle || "AWS STORAGE GROUP CHAT";
-                els.memeSubpill.textContent = episode.subPill || "LIVE GROUP CHAT";
-                els.groupName.textContent = episode.groupName || "GROUP CHAT";
-                els.groupStatus.textContent = episode.groupStatus || "Online";
-                els.footerBadge.textContent = episode.footerBadge || "SOUND ON • 15% SAFE ZONE";
-            }
-
-            function buildCardMarkup(cardType) {
-                if (cardType === "efficiency") {
-                    return `
+      function buildCardMarkup(cardType) {
+        if (cardType === "efficiency") {
+          return `
             <div class="visual-card">
               <div class="vc-title">📊 Storage Footprint Reality Check</div>
               <div>Actual Physical Footprint (1x)</div>
@@ -893,9 +868,9 @@
               <div class="vc-foot">Less capacity billed • Faster clones</div>
             </div>
           `;
-                }
-                if (cardType === "multiprotocol") {
-                    return `
+        }
+        if (cardType === "multiprotocol") {
+          return `
             <div class="visual-card">
               <div class="vc-title">⚡ True Multiprotocol • Single Live Dataset</div>
               <div class="proto-grid">
@@ -906,428 +881,428 @@
               <div class="vc-foot">Same data • Zero ETL copy drama for AI/ML & analytics</div>
             </div>
           `;
-                }
-                return "";
-            }
+        }
+        return "";
+      }
 
-            function renderBeatToDom(beat) {
-                if (!beat) return;
-                if (beat.type === "system") {
-                    const pill = document.createElement("div");
-                    pill.className = "system-pill" + (beat.highlight ? " highlight" : "");
-                    pill.textContent = beat.text || "";
-                    els.messagesScroll.insertBefore(pill, els.inlineTypingRow);
-                } else if (beat.type === "message") {
-                    const charInfo = episode.characters[beat.sender] || {
-                        name: beat.sender || "Member",
-                        short: (beat.sender || "??").slice(0, 4),
-                        side: "left",
-                        color: "#38bdf8",
-                        badge: "NODE"
-                    };
-                    const row = document.createElement("div");
-                    row.className = "msg-row" + (charInfo.side === "right" ? " right" : "");
+      function renderBeatToDom(beat) {
+        if (!beat) return;
+        if (beat.type === "system") {
+          const pill = document.createElement("div");
+          pill.className = "system-pill" + (beat.highlight ? " highlight" : "");
+          pill.textContent = beat.text || "";
+          els.messagesScroll.insertBefore(pill, els.inlineTypingRow);
+        } else if (beat.type === "message") {
+          const charInfo = episode.characters[beat.sender] || {
+            name: beat.sender || "Member",
+            short: (beat.sender || "??").slice(0, 4),
+            side: "left",
+            color: "#38bdf8",
+            badge: "NODE"
+          };
+          const row = document.createElement("div");
+          row.className = "msg-row" + (charInfo.side === "right" ? " right" : "");
 
-                    const avatar = document.createElement("div");
-                    avatar.className = "char-avatar";
-                    avatar.style.background = charInfo.color;
-                    avatar.textContent = charInfo.short;
+          const avatar = document.createElement("div");
+          avatar.className = "char-avatar";
+          avatar.style.background = charInfo.color;
+          avatar.textContent = charInfo.short;
 
-                    const bubble = document.createElement("div");
-                    bubble.className = "bubble";
+          const bubble = document.createElement("div");
+          bubble.className = "bubble";
 
-                    const head = document.createElement("div");
-                    head.className = "bubble-head";
+          const head = document.createElement("div");
+          head.className = "bubble-head";
 
-                    const senderEl = document.createElement("span");
-                    senderEl.className = "sender-name";
-                    senderEl.style.color = charInfo.color;
-                    senderEl.textContent = charInfo.name;
+          const senderEl = document.createElement("span");
+          senderEl.className = "sender-name";
+          senderEl.style.color = charInfo.color;
+          senderEl.textContent = charInfo.name;
 
-                    const tagEl = document.createElement("span");
-                    tagEl.className = "role-tag";
-                    tagEl.textContent = charInfo.badge || "";
+          const tagEl = document.createElement("span");
+          tagEl.className = "role-tag";
+          tagEl.textContent = charInfo.badge || "";
 
-                    head.appendChild(senderEl);
-                    if (charInfo.badge) head.appendChild(tagEl);
+          head.appendChild(senderEl);
+          if (charInfo.badge) head.appendChild(tagEl);
 
-                    const textEl = document.createElement("div");
-                    textEl.className = "bubble-text";
-                    textEl.textContent = beat.text || "";
+          const textEl = document.createElement("div");
+          textEl.className = "bubble-text";
+          textEl.textContent = beat.text || "";
 
-                    bubble.appendChild(head);
-                    bubble.appendChild(textEl);
+          bubble.appendChild(head);
+          bubble.appendChild(textEl);
 
-                    if (beat.card) {
-                        bubble.insertAdjacentHTML("beforeend", buildCardMarkup(beat.card));
-                    }
+          if (beat.card) {
+            bubble.insertAdjacentHTML("beforeend", buildCardMarkup(beat.card));
+          }
 
-                    const timeEl = document.createElement("div");
-                    timeEl.className = "bubble-time";
-                    timeEl.textContent = beat.time || "Just now";
-                    bubble.appendChild(timeEl);
+          const timeEl = document.createElement("div");
+          timeEl.className = "bubble-time";
+          timeEl.textContent = beat.time || "Just now";
+          bubble.appendChild(timeEl);
 
-                    row.appendChild(avatar);
-                    row.appendChild(bubble);
-                    els.messagesScroll.insertBefore(row, els.inlineTypingRow);
-                }
+          row.appendChild(avatar);
+          row.appendChild(bubble);
+          els.messagesScroll.insertBefore(row, els.inlineTypingRow);
+        }
 
-                els.messagesScroll.scrollTop = els.messagesScroll.scrollHeight;
-            }
+        els.messagesScroll.scrollTop = els.messagesScroll.scrollHeight;
+      }
 
-            function setTypingIndicator(active, text) {
-                if (active) {
-                    els.typingLabel.textContent = text;
-                    els.inlineTypingRow.classList.add("active");
-                    els.messagesScroll.scrollTop = els.messagesScroll.scrollHeight;
-                } else {
-                    els.inlineTypingRow.classList.remove("active");
-                }
-            }
+      function setTypingIndicator(active, text) {
+        if (active) {
+          els.typingLabel.textContent = text;
+          els.inlineTypingRow.classList.add("active");
+          els.messagesScroll.scrollTop = els.messagesScroll.scrollHeight;
+        } else {
+          els.inlineTypingRow.classList.remove("active");
+        }
+      }
 
-            function setInputBoxState(mode, text) {
-                activeInputMode = mode;
-                activeTypingText = text;
-                els.inputFieldBox.className = "input-field-box" + (mode === "savage" ? " savage" : mode === "polite" ? " polite" : "");
-                els.inputFieldBox.textContent = text || "Message group chat...";
-                els.sendBtnVisual.textContent = mode === "savage" ? "🗑️" : mode === "polite" ? "➤" : "🎤";
-                els.inputFieldBox.scrollTop = els.inputFieldBox.scrollHeight;
-            }
+      function setInputBoxState(mode, text) {
+        activeInputMode = mode;
+        activeTypingText = text;
+        els.inputFieldBox.className = "input-field-box" + (mode === "savage" ? " savage" : mode === "polite" ? " polite" : "");
+        els.inputFieldBox.textContent = text || "Message group chat...";
+        els.sendBtnVisual.textContent = mode === "savage" ? "🗑️" : mode === "polite" ? "➤" : "🎤";
+        els.inputFieldBox.scrollTop = els.inputFieldBox.scrollHeight;
+      }
 
-            function updateProgress() {
-                const total = episode.beats.length || 1;
-                const pct = Math.min(100, Math.round((beatCursor / total) * 100));
-                els.progressFill.style.width = pct + "%";
-                const mins = Math.floor(elapsedSec / 60);
-                const secs = Math.floor(elapsedSec % 60);
-                els.timeReadout.textContent = mins + ":" + String(secs).padStart(2, "0") + " (" + beatCursor + "/" + total + ")";
-            }
+      function updateProgress() {
+        const total = episode.beats.length || 1;
+        const pct = Math.min(100, Math.round((beatCursor / total) * 100));
+        els.progressFill.style.width = pct + "%";
+        const mins = Math.floor(elapsedSec / 60);
+        const secs = Math.floor(elapsedSec % 60);
+        els.timeReadout.textContent = mins + ":" + String(secs).padStart(2, "0") + " (" + beatCursor + "/" + total + ")";
+      }
 
-            async function waitWhilePaused(token) {
-                while (!isPlaying && token === runToken) {
-                    await sleep(120);
-                }
-                return token === runToken;
-            }
+      async function waitWhilePaused(token) {
+        while (!isPlaying && token === runToken) {
+          await sleep(120);
+        }
+        return token === runToken;
+      }
 
-            async function animateTypingIntoInput(token, draft, mode, stepMs) {
-                for (let i = 1; i <= draft.length; i++) {
-                    if (!(await waitWhilePaused(token))) return false;
-                    setInputBoxState(mode, draft.slice(0, i));
-                    if (i % 3 === 0) playTone(mode === "savage" ? 290 : 540, 0.03, "triangle", 0.025);
-                    await sleep(stepMs);
-                }
-                return true;
-            }
+      async function animateTypingIntoInput(token, draft, mode, stepMs) {
+        for (let i = 1; i <= draft.length; i++) {
+          if (!(await waitWhilePaused(token))) return false;
+          setInputBoxState(mode, draft.slice(0, i));
+          if (i % 3 === 0) playTone(mode === "savage" ? 290 : 540, 0.03, "triangle", 0.025);
+          await sleep(stepMs);
+        }
+        return true;
+      }
 
-            async function animateBackspaceInput(token, draft, stepMs) {
-                for (let i = draft.length; i >= 0; i--) {
-                    if (!(await waitWhilePaused(token))) return false;
-                    setInputBoxState("savage", i > 0 ? draft.slice(0, i) : "");
-                    if (i % 2 === 0) playTone(210, 0.025, "sawtooth", 0.025);
-                    await sleep(stepMs);
-                }
-                return true;
-            }
+      async function animateBackspaceInput(token, draft, stepMs) {
+        for (let i = draft.length; i >= 0; i--) {
+          if (!(await waitWhilePaused(token))) return false;
+          setInputBoxState("savage", i > 0 ? draft.slice(0, i) : "");
+          if (i % 2 === 0) playTone(210, 0.025, "sawtooth", 0.025);
+          await sleep(stepMs);
+        }
+        return true;
+      }
 
-            async function playSequence(token) {
-                if (episode.beats.length > 0 && beatCursor === 0) {
-                    const first = episode.beats[0];
-                    renderedHistory.push(first);
-                    renderBeatToDom(first);
-                    beatCursor = 1;
-                    updateProgress();
-                    if (first.sfx) triggerSfx(first.sfx, 460);
-                    await sleep(first.pauseAfterMs || 800);
-                }
+      async function playSequence(token) {
+        if (episode.beats.length > 0 && beatCursor === 0) {
+          const first = episode.beats[0];
+          renderedHistory.push(first);
+          renderBeatToDom(first);
+          beatCursor = 1;
+          updateProgress();
+          if (first.sfx) triggerSfx(first.sfx, 460);
+          await sleep(first.pauseAfterMs || 800);
+        }
 
-                while (beatCursor < episode.beats.length && token === runToken) {
-                    if (!(await waitWhilePaused(token))) return;
-                    const beat = episode.beats[beatCursor];
-                    const charInfo = beat.sender ? (episode.characters[beat.sender] || { name: beat.sender, pitch: 440 }) : null;
+        while (beatCursor < episode.beats.length && token === runToken) {
+          if (!(await waitWhilePaused(token))) return;
+          const beat = episode.beats[beatCursor];
+          const charInfo = beat.sender ? (episode.characters[beat.sender] || { name: beat.sender, pitch: 440 }) : null;
 
-                    if (beat.type === "message" && charInfo) {
-                        setTypingIndicator(true, charInfo.name + " is typing");
-                        if (beat.sender === "FSxN" && beat.savageDraft) {
-                            if (!(await animateTypingIntoInput(token, beat.savageDraft, "savage", 24))) return;
-                            await sleep(360);
-                            if (!(await animateBackspaceInput(token, beat.savageDraft, 12))) return;
-                            await sleep(160);
-                            if (!(await animateTypingIntoInput(token, beat.text || "", "polite", 20))) return;
-                        } else {
-                            await sleep(beat.typingMs || 700);
-                        }
-                        if (!(await waitWhilePaused(token))) return;
-                        setTypingIndicator(false, "");
-                        setInputBoxState("idle", "");
-                    } else {
-                        await sleep(320);
-                    }
-
-                    if (token !== runToken) return;
-                    renderedHistory.push(beat);
-                    renderBeatToDom(beat);
-                    beatCursor++;
-                    elapsedSec += 2.4;
-                    updateProgress();
-
-                    if (beat.sfx) {
-                        triggerSfx(beat.sfx, charInfo ? charInfo.pitch : 460);
-                    }
-
-                    await sleep(beat.pauseAfterMs || 950);
-                }
-
-                if (token === runToken) {
-                    setTypingIndicator(false, "");
-                    setInputBoxState("idle", "");
-                    updateProgress();
-                }
-            }
-
-            function resetPlayback(autoStart) {
-                runToken++;
-                const token = runToken;
-                beatCursor = 0;
-                elapsedSec = 0;
-                renderedHistory = [];
-                setTypingIndicator(false, "");
-                setInputBoxState("idle", "");
-                Array.from(els.messagesScroll.children).forEach((child) => {
-                    if (child !== els.inlineTypingRow) child.remove();
-                });
-                updateProgress();
-                isPlaying = Boolean(autoStart);
-                els.btnPlay.textContent = isPlaying ? "Pause" : "Play";
-                playSequence(token);
-            }
-
-            async function loadEpisodeFromUrl() {
-                const params = new URLSearchParams(window.location.search);
-                const epPath = params.get("episode") || "episode_01.json";
-                els.epSource.textContent = epPath;
-                try {
-                    const resp = await fetch(epPath, { cache: "no-store" });
-                    if (!resp.ok) throw new Error("HTTP " + resp.status);
-                    const parsed = await resp.json();
-                    if (!parsed || !Array.isArray(parsed.beats)) throw new Error("Invalid episode JSON");
-                    episode = parsed;
-                    els.statusNote.textContent = "Loaded " + epPath + " (" + episode.beats.length + " beats).";
-                } catch (err) {
-                    episode = FALLBACK_EPISODE;
-                    els.statusNote.textContent = "Using built-in fallback episode (" + err.message + "). Serve via local HTTP server to load " + epPath + ".";
-                }
-                applyEpisodeHeader();
-                if (typeof episode.defaultSpeed === "number") {
-                    const idx = SPEEDS.indexOf(episode.defaultSpeed);
-                    if (idx >= 0) {
-                        speedIndex = idx;
-                        els.btnSpeed.textContent = getSpeed().toFixed(2).replace(/\.00$/, ".0") + "x";
-                    }
-                }
-                resetPlayback(true);
-            }
-
-            function exportWebmVideo() {
-                if (typeof MediaRecorder === "undefined") {
-                    els.statusNote.textContent = "MediaRecorder not supported in this browser; use Clean UI + screen recording.";
-                    return;
-                }
-                ensureAudio();
-                const canvas = document.createElement("canvas");
-                canvas.width = 720;
-                canvas.height = 1280;
-                const ctx = canvas.getContext("2d");
-
-                const stream = canvas.captureStream(30);
-                if (audioDest && audioDest.stream) {
-                    audioDest.stream.getAudioTracks().forEach((t) => stream.addTrack(t));
-                }
-
-                let recorder;
-                try {
-                    recorder = new MediaRecorder(stream, { mimeType: "video/webm;codecs=vp9,opus" });
-                } catch (_) {
-                    try {
-                        recorder = new MediaRecorder(stream);
-                    } catch (err) {
-                        els.statusNote.textContent = "Could not start WebM recorder: " + err.message;
-                        return;
-                    }
-                }
-
-                const chunks = [];
-                recorder.ondataavailable = (e) => {
-                    if (e.data && e.data.size > 0) chunks.push(e.data);
-                };
-                recorder.onstop = () => {
-                    const blob = new Blob(chunks, { type: "video/webm" });
-                    const url = URL.createObjectURL(blob);
-                    const a = document.createElement("a");
-                    a.href = url;
-                    a.download = (episode.episodeId || "episode") + "-9x16.webm";
-                    a.click();
-                    setTimeout(() => URL.revokeObjectURL(url), 3000);
-                    els.statusNote.textContent = "Exported " + a.download + ".";
-                };
-
-                const safeBottomH = Math.round(canvas.height * 0.15);
-                const safeRightW = Math.round(canvas.width * 0.085);
-                const activeH = canvas.height - safeBottomH;
-
-                function drawFrame() {
-                    ctx.fillStyle = "#0b1220";
-                    ctx.fillRect(0, 0, canvas.width, activeH);
-
-                    ctx.fillStyle = "#0f172a";
-                    ctx.fillRect(0, 0, canvas.width, 118);
-                    ctx.fillStyle = "#ffffff";
-                    ctx.font = "900 24px sans-serif";
-                    ctx.textAlign = "center";
-                    ctx.fillText((episode.headerTitle || "").slice(0, 48), canvas.width / 2, 44);
-
-                    ctx.fillStyle = "#38bdf8";
-                    ctx.font = "800 16px sans-serif";
-                    ctx.fillText(episode.subPill || "", canvas.width / 2, 78);
-
-                    ctx.fillStyle = "#10192b";
-                    ctx.fillRect(0, 118, canvas.width, 54);
-                    ctx.fillStyle = "#f8fafc";
-                    ctx.font = "800 18px sans-serif";
-                    ctx.textAlign = "left";
-                    ctx.fillText((episode.groupName || "") + " • " + (episode.groupStatus || ""), 24, 151);
-
-                    const feedTop = 184;
-                    const inputBarH = 74;
-                    const feedBottom = activeH - inputBarH - 12;
-                    const maxW = canvas.width - safeRightW - 44;
-
-                    let y = feedBottom - 16;
-                    if (els.inlineTypingRow.classList.contains("active")) {
-                        ctx.fillStyle = "#172238";
-                        ctx.fillRect(24, y - 34, 260, 32);
-                        ctx.fillStyle = "#bae6fd";
-                        ctx.font = "700 16px sans-serif";
-                        ctx.fillText(els.typingLabel.textContent + "...", 36, y - 12);
-                        y -= 44;
-                    }
-
-                    for (let i = renderedHistory.length - 1; i >= 0; i--) {
-                        const b = renderedHistory[i];
-                        if (y < feedTop + 20) break;
-                        if (b.type === "system") {
-                            ctx.fillStyle = "rgba(148, 163, 184, 0.2)";
-                            ctx.fillRect(140, y - 30, canvas.width - 280, 28);
-                            ctx.fillStyle = "#e2e8f0";
-                            ctx.font = "700 15px sans-serif";
-                            ctx.textAlign = "center";
-                            ctx.fillText(b.text || "", canvas.width / 2, y - 11);
-                            ctx.textAlign = "left";
-                            y -= 40;
-                        } else if (b.type === "message") {
-                            const info = episode.characters[b.sender] || { name: b.sender, side: "left", color: "#38bdf8" };
-                            const bubbleH = b.card ? 132 : 76;
-                            const x = info.side === "right" ? canvas.width - safeRightW - maxW - 16 : 24;
-                            ctx.fillStyle = info.side === "right" ? "#0c2a46" : "#172238";
-                            ctx.fillRect(x, y - bubbleH, maxW, bubbleH - 8);
-                            ctx.fillStyle = info.color;
-                            ctx.font = "800 15px sans-serif";
-                            ctx.fillText(info.name, x + 14, y - bubbleH + 22);
-                            ctx.fillStyle = "#f8fafc";
-                            ctx.font = "500 16px sans-serif";
-                            ctx.fillText((b.text || "").slice(0, 62), x + 14, y - bubbleH + 46);
-                            if ((b.text || "").length > 62) {
-                                ctx.fillText((b.text || "").slice(62, 124), x + 14, y - bubbleH + 68);
-                            }
-                            y -= (bubbleH + 8);
-                        }
-                    }
-
-                    ctx.fillStyle = "#0f172a";
-                    ctx.fillRect(0, activeH - inputBarH, canvas.width, inputBarH);
-                    ctx.fillStyle = activeInputMode === "savage" ? "#7f1d1d" : activeInputMode === "polite" ? "#0c4a6e" : "#1e293b";
-                    ctx.fillRect(20, activeH - inputBarH + 12, canvas.width - safeRightW - 86, 48);
-                    ctx.fillStyle = activeInputMode === "savage" ? "#fca5a5" : "#e2e8f0";
-                    ctx.font = "700 15px sans-serif";
-                    ctx.fillText((activeTypingText || "Message group chat...").slice(0, 56), 32, activeH - inputBarH + 42);
-
-                    ctx.fillStyle = "#090d16";
-                    ctx.fillRect(0, activeH, canvas.width, safeBottomH);
-                    ctx.fillStyle = "#64748b";
-                    ctx.font = "700 16px sans-serif";
-                    ctx.fillText(episode.footerBadge || "15% SAFE ZONE", 24, activeH + 34);
-                }
-
-                recorder.start();
-                els.statusNote.textContent = "Recording 720x1280 .webm... will stop automatically when episode finishes.";
-                const frameTimer = setInterval(drawFrame, 33);
-
-                const finishWatcher = setInterval(() => {
-                    if (beatCursor >= episode.beats.length) {
-                        clearInterval(finishWatcher);
-                        setTimeout(() => {
-                            clearInterval(frameTimer);
-                            if (recorder.state !== "inactive") recorder.stop();
-                        }, 900);
-                    }
-                }, 250);
-            }
-
-            els.btnPlay.addEventListener("click", () => {
-                ensureAudio();
-                isPlaying = !isPlaying;
-                els.btnPlay.textContent = isPlaying ? "Pause" : "Play";
-            });
-
-            els.btnRestart.addEventListener("click", () => {
-                ensureAudio();
-                resetPlayback(true);
-            });
-
-            els.btnSpeed.addEventListener("click", () => {
-                speedIndex = (speedIndex + 1) % SPEEDS.length;
-                const s = getSpeed();
-                els.btnSpeed.textContent = s.toFixed(2).replace(/\.00$/, ".0") + "x";
-            });
-
-            els.btnBgm.addEventListener("click", () => {
-                ensureAudio();
-                bgmEnabled = !bgmEnabled;
-                els.btnBgm.textContent = bgmEnabled ? "BGM On" : "BGM Off";
-                els.btnBgm.classList.toggle("active", bgmEnabled);
-            });
-
-            els.btnSfx.addEventListener("click", () => {
-                ensureAudio();
-                sfxEnabled = !sfxEnabled;
-                els.btnSfx.textContent = sfxEnabled ? "SFX On" : "SFX Off";
-                els.btnSfx.classList.toggle("active", sfxEnabled);
-            });
-
-            els.btnGuides.addEventListener("click", () => {
-                guidesVisible = !guidesVisible;
-                els.safeGuidesOverlay.classList.toggle("visible", guidesVisible);
-                els.btnGuides.classList.toggle("active", guidesVisible);
-            });
-
-            els.btnClean.addEventListener("click", () => {
-                document.body.classList.toggle("clean-ui");
-            });
-
-            els.btnExport.addEventListener("click", exportWebmVideo);
-
-            function boot() {
-                startBgmLoop();
-                loadEpisodeFromUrl();
-            }
-
-            if (document.readyState === "loading") {
-                document.addEventListener("DOMContentLoaded", boot);
+          if (beat.type === "message" && charInfo) {
+            setTypingIndicator(true, charInfo.name + " is typing");
+            if (beat.sender === "FSxN" && beat.savageDraft) {
+              if (!(await animateTypingIntoInput(token, beat.savageDraft, "savage", 24))) return;
+              await sleep(360);
+              if (!(await animateBackspaceInput(token, beat.savageDraft, 12))) return;
+              await sleep(160);
+              if (!(await animateTypingIntoInput(token, beat.text || "", "polite", 20))) return;
             } else {
-                boot();
+              await sleep(beat.typingMs || 700);
             }
-        })();
-    </script>
-</body>
+            if (!(await waitWhilePaused(token))) return;
+            setTypingIndicator(false, "");
+            setInputBoxState("idle", "");
+          } else {
+            await sleep(320);
+          }
 
+          if (token !== runToken) return;
+          renderedHistory.push(beat);
+          renderBeatToDom(beat);
+          beatCursor++;
+          elapsedSec += 2.4;
+          updateProgress();
+
+          if (beat.sfx) {
+            triggerSfx(beat.sfx, charInfo ? charInfo.pitch : 460);
+          }
+
+          await sleep(beat.pauseAfterMs || 950);
+        }
+
+        if (token === runToken) {
+          setTypingIndicator(false, "");
+          setInputBoxState("idle", "");
+          updateProgress();
+        }
+      }
+
+      function resetPlayback(autoStart) {
+        runToken++;
+        const token = runToken;
+        beatCursor = 0;
+        elapsedSec = 0;
+        renderedHistory = [];
+        setTypingIndicator(false, "");
+        setInputBoxState("idle", "");
+        Array.from(els.messagesScroll.children).forEach((child) => {
+          if (child !== els.inlineTypingRow) child.remove();
+        });
+        updateProgress();
+        isPlaying = Boolean(autoStart);
+        els.btnPlay.textContent = isPlaying ? "Pause" : "Play";
+        playSequence(token);
+      }
+
+      async function loadEpisodeFromUrl() {
+        const params = new URLSearchParams(window.location.search);
+        const epPath = params.get("episode") || "episode_01.json";
+        els.epSource.textContent = epPath;
+        try {
+          const resp = await fetch(epPath, { cache: "no-store" });
+          if (!resp.ok) throw new Error("HTTP " + resp.status);
+          const parsed = await resp.json();
+          if (!parsed || !Array.isArray(parsed.beats)) throw new Error("Invalid episode JSON");
+          episode = parsed;
+          els.statusNote.textContent = "Loaded " + epPath + " (" + episode.beats.length + " beats).";
+        } catch (err) {
+          episode = FALLBACK_EPISODE;
+          els.statusNote.textContent = "Using built-in fallback episode (" + err.message + "). Serve via local HTTP server to load " + epPath + ".";
+        }
+        applyEpisodeHeader();
+        if (typeof episode.defaultSpeed === "number") {
+          const idx = SPEEDS.indexOf(episode.defaultSpeed);
+          if (idx >= 0) {
+            speedIndex = idx;
+            els.btnSpeed.textContent = getSpeed().toFixed(2).replace(/\.00$/, ".0") + "x";
+          }
+        }
+        resetPlayback(true);
+      }
+
+      function exportWebmVideo() {
+        if (typeof MediaRecorder === "undefined") {
+          els.statusNote.textContent = "MediaRecorder not supported in this browser; use Clean UI + screen recording.";
+          return;
+        }
+        ensureAudio();
+        const canvas = document.createElement("canvas");
+        canvas.width = 720;
+        canvas.height = 1280;
+        const ctx = canvas.getContext("2d");
+
+        const stream = canvas.captureStream(30);
+        if (audioDest && audioDest.stream) {
+          audioDest.stream.getAudioTracks().forEach((t) => stream.addTrack(t));
+        }
+
+        let recorder;
+        try {
+          recorder = new MediaRecorder(stream, { mimeType: "video/webm;codecs=vp9,opus" });
+        } catch (_) {
+          try {
+            recorder = new MediaRecorder(stream);
+          } catch (err) {
+            els.statusNote.textContent = "Could not start WebM recorder: " + err.message;
+            return;
+          }
+        }
+
+        const chunks = [];
+        recorder.ondataavailable = (e) => {
+          if (e.data && e.data.size > 0) chunks.push(e.data);
+        };
+        recorder.onstop = () => {
+          const blob = new Blob(chunks, { type: "video/webm" });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url;
+          episode_file_name =  params.get("episode").replace(/\.json$/, ".webm");
+          a.download = (episode_file_name || "episode.webm");
+          a.click();
+          setTimeout(() => URL.revokeObjectURL(url), 3000);
+          els.statusNote.textContent = "Exported " + a.download + ".";
+        };
+
+        const safeBottomH = Math.round(canvas.height * 0.15);
+        const safeRightW = Math.round(canvas.width * 0.085);
+        const activeH = canvas.height - safeBottomH;
+
+        function drawFrame() {
+          ctx.fillStyle = "#0b1220";
+          ctx.fillRect(0, 0, canvas.width, activeH);
+
+          ctx.fillStyle = "#0f172a";
+          ctx.fillRect(0, 0, canvas.width, 118);
+          ctx.fillStyle = "#ffffff";
+          ctx.font = "900 24px sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText((episode.headerTitle || "").slice(0, 48), canvas.width / 2, 44);
+
+          ctx.fillStyle = "#38bdf8";
+          ctx.font = "800 16px sans-serif";
+          ctx.fillText(episode.subPill || "", canvas.width / 2, 78);
+
+          ctx.fillStyle = "#10192b";
+          ctx.fillRect(0, 118, canvas.width, 54);
+          ctx.fillStyle = "#f8fafc";
+          ctx.font = "800 18px sans-serif";
+          ctx.textAlign = "left";
+          ctx.fillText((episode.groupName || "") + " • " + (episode.groupStatus || ""), 24, 151);
+
+          const feedTop = 184;
+          const inputBarH = 74;
+          const feedBottom = activeH - inputBarH - 12;
+          const maxW = canvas.width - safeRightW - 44;
+
+          let y = feedBottom - 16;
+          if (els.inlineTypingRow.classList.contains("active")) {
+            ctx.fillStyle = "#172238";
+            ctx.fillRect(24, y - 34, 260, 32);
+            ctx.fillStyle = "#bae6fd";
+            ctx.font = "700 16px sans-serif";
+            ctx.fillText(els.typingLabel.textContent + "...", 36, y - 12);
+            y -= 44;
+          }
+
+          for (let i = renderedHistory.length - 1; i >= 0; i--) {
+            const b = renderedHistory[i];
+            if (y < feedTop + 20) break;
+            if (b.type === "system") {
+              ctx.fillStyle = "rgba(148, 163, 184, 0.2)";
+              ctx.fillRect(140, y - 30, canvas.width - 280, 28);
+              ctx.fillStyle = "#e2e8f0";
+              ctx.font = "700 15px sans-serif";
+              ctx.textAlign = "center";
+              ctx.fillText(b.text || "", canvas.width / 2, y - 11);
+              ctx.textAlign = "left";
+              y -= 40;
+            } else if (b.type === "message") {
+              const info = episode.characters[b.sender] || { name: b.sender, side: "left", color: "#38bdf8" };
+              const bubbleH = b.card ? 132 : 76;
+              const x = info.side === "right" ? canvas.width - safeRightW - maxW - 16 : 24;
+              ctx.fillStyle = info.side === "right" ? "#0c2a46" : "#172238";
+              ctx.fillRect(x, y - bubbleH, maxW, bubbleH - 8);
+              ctx.fillStyle = info.color;
+              ctx.font = "800 15px sans-serif";
+              ctx.fillText(info.name, x + 14, y - bubbleH + 22);
+              ctx.fillStyle = "#f8fafc";
+              ctx.font = "500 16px sans-serif";
+              ctx.fillText((b.text || "").slice(0, 62), x + 14, y - bubbleH + 46);
+              if ((b.text || "").length > 62) {
+                ctx.fillText((b.text || "").slice(62, 124), x + 14, y - bubbleH + 68);
+              }
+              y -= (bubbleH + 8);
+            }
+          }
+
+          ctx.fillStyle = "#0f172a";
+          ctx.fillRect(0, activeH - inputBarH, canvas.width, inputBarH);
+          ctx.fillStyle = activeInputMode === "savage" ? "#7f1d1d" : activeInputMode === "polite" ? "#0c4a6e" : "#1e293b";
+          ctx.fillRect(20, activeH - inputBarH + 12, canvas.width - safeRightW - 86, 48);
+          ctx.fillStyle = activeInputMode === "savage" ? "#fca5a5" : "#e2e8f0";
+          ctx.font = "700 15px sans-serif";
+          ctx.fillText((activeTypingText || "Message group chat...").slice(0, 56), 32, activeH - inputBarH + 42);
+
+          ctx.fillStyle = "#090d16";
+          ctx.fillRect(0, activeH, canvas.width, safeBottomH);
+          ctx.fillStyle = "#64748b";
+          ctx.font = "700 16px sans-serif";
+          ctx.fillText(episode.footerBadge || "15% SAFE ZONE", 24, activeH + 34);
+        }
+
+        recorder.start();
+        els.statusNote.textContent = "Recording 720x1280 .webm... will stop automatically when episode finishes.";
+        const frameTimer = setInterval(drawFrame, 33);
+
+        const finishWatcher = setInterval(() => {
+          if (beatCursor >= episode.beats.length) {
+            clearInterval(finishWatcher);
+            setTimeout(() => {
+              clearInterval(frameTimer);
+              if (recorder.state !== "inactive") recorder.stop();
+            }, 900);
+          }
+        }, 250);
+      }
+
+      els.btnPlay.addEventListener("click", () => {
+        ensureAudio();
+        isPlaying = !isPlaying;
+        els.btnPlay.textContent = isPlaying ? "Pause" : "Play";
+      });
+
+      els.btnRestart.addEventListener("click", () => {
+        ensureAudio();
+        resetPlayback(true);
+      });
+
+      els.btnSpeed.addEventListener("click", () => {
+        speedIndex = (speedIndex + 1) % SPEEDS.length;
+        const s = getSpeed();
+        els.btnSpeed.textContent = s.toFixed(2).replace(/\.00$/, ".0") + "x";
+      });
+
+      els.btnBgm.addEventListener("click", () => {
+        ensureAudio();
+        bgmEnabled = !bgmEnabled;
+        els.btnBgm.textContent = bgmEnabled ? "BGM On" : "BGM Off";
+        els.btnBgm.classList.toggle("active", bgmEnabled);
+      });
+
+      els.btnSfx.addEventListener("click", () => {
+        ensureAudio();
+        sfxEnabled = !sfxEnabled;
+        els.btnSfx.textContent = sfxEnabled ? "SFX On" : "SFX Off";
+        els.btnSfx.classList.toggle("active", sfxEnabled);
+      });
+
+      els.btnGuides.addEventListener("click", () => {
+        guidesVisible = !guidesVisible;
+        els.safeGuidesOverlay.classList.toggle("visible", guidesVisible);
+        els.btnGuides.classList.toggle("active", guidesVisible);
+      });
+
+      els.btnClean.addEventListener("click", () => {
+        document.body.classList.toggle("clean-ui");
+      });
+
+      els.btnExport.addEventListener("click", exportWebmVideo);
+
+      function boot() {
+        startBgmLoop();
+        loadEpisodeFromUrl();
+      }
+
+      if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", boot);
+      } else {
+        boot();
+      }
+    })();
+  </script>
+</body>
 </html>
