@@ -1,1339 +1,1267 @@
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>9:16 Group Chat Engine</title>
-    <style>
-        :root {
-            --bg-outer: #070b14;
-            --panel-bg: #111827;
-            --panel-border: rgba(255, 255, 255, 0.1);
-            --text-main: #f8fafc;
-            --text-muted: #94a3b8;
-            --accent: #38bdf8;
-            --safe-bottom-pct: 15%;
-            --safe-right-pct: 8.5%;
-        }
-
-        * {
-            box-sizing: border-box;
-            margin: 0;
-            padding: 0;
-        }
-
-        body {
-            min-height: 100dvh;
-            background: radial-gradient(circle at top, #131c31 0%, var(--bg-outer) 70%);
-            color: var(--text-main);
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: flex-start;
-            padding: 12px 10px 28px;
-            gap: 12px;
-        }
-
-        body.clean-ui .top-bar,
-        body.clean-ui .controls-panel,
-        body.clean-ui .status-note,
-        body.clean-ui .safe-guides-overlay {
-            display: none !important;
-        }
-
-        body.clean-ui {
-            padding: 0;
-            gap: 0;
-            background: #000000;
-            justify-content: center;
-        }
-
-        .top-bar {
-            width: 100%;
-            max-width: 440px;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 8px;
-            background: var(--panel-bg);
-            border: 1px solid var(--panel-border);
-            border-radius: 12px;
-            padding: 8px 12px;
-            font-size: 12px;
-        }
-
-        .top-bar .ep-badge {
-            font-weight: 700;
-            color: var(--accent);
-            white-space: nowrap;
-        }
-
-        .top-bar .ep-source {
-            color: var(--text-muted);
-            overflow: hidden;
-            text-overflow: ellipsis;
-            white-space: nowrap;
-        }
-
-        .stage-wrap {
-            position: relative;
-            width: 100%;
-            max-width: 410px;
-            aspect-ratio: 9 / 16;
-            border-radius: 26px;
-            overflow: hidden;
-            background: #090d16;
-            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.14);
-            display: flex;
-            flex-direction: column;
-            flex-shrink: 0;
-        }
-
-        body.clean-ui .stage-wrap {
-            max-width: 100vw;
-            max-height: 100dvh;
-            width: auto;
-            height: 100dvh;
-            border-radius: 0;
-            box-shadow: none;
-        }
-
-        .chat-active-area {
-            position: relative;
-            height: calc(100% - var(--safe-bottom-pct));
-            width: 100%;
-            display: flex;
-            flex-direction: column;
-            background: #0b1220;
-            overflow: hidden;
-        }
-
-        /* Flashy, Glowy Cinematic Movie Title Splash Overlay */
-        .splash-overlay {
-            position: absolute;
-            inset: 0;
-            z-index: 20;
-            background: radial-gradient(circle at 50% 38%, #0e3463 0%, #060d1f 62%, #02050c 100%);
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: space-between;
-            padding: 24px 18px 20px;
-            text-align: center;
-            opacity: 0;
-            pointer-events: none;
-            overflow: hidden;
-        }
-
-        /* Cinema letterbox top & bottom bars */
-        .splash-overlay::before,
-        .splash-overlay::after {
-            content: "";
-            position: absolute;
-            left: 0;
-            right: 0;
-            height: 22px;
-            background: #02040a;
-            z-index: 3;
-            transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
-        }
-
-        .splash-overlay::before {
-            top: 0;
-            border-bottom: 1px solid rgba(56, 189, 248, 0.35);
-            transform: translateY(-100%);
-        }
-
-        .splash-overlay::after {
-            bottom: 0;
-            border-top: 1px solid rgba(56, 189, 248, 0.35);
-            transform: translateY(100%);
-        }
-
-        .splash-overlay.entering,
-        .splash-overlay.active {
-            opacity: 1;
-            pointer-events: auto;
-        }
-
-        .splash-overlay.entering::before,
-        .splash-overlay.active::before,
-        .splash-overlay.entering::after,
-        .splash-overlay.active::after {
-            transform: translateY(0);
-        }
-
-        .splash-overlay.entering {
-            animation: cinemaFlashIn 0.65s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-        }
-
-        .splash-overlay.exiting {
-            pointer-events: none;
-            animation: cinemaWarpOut 0.6s cubic-bezier(0.55, 0, 0.9, 0.45) forwards;
-        }
-
-        .splash-overlay.exiting::before {
-            transform: translateY(-100%);
-        }
-
-        .splash-overlay.exiting::after {
-            transform: translateY(100%);
-        }
-
-        /* Rotating conic aura + sweeping anamorphic lens flare */
-        .splash-aura {
-            position: absolute;
-            width: 340px;
-            height: 340px;
-            top: 50%;
-            left: 50%;
-            transform: translate(-50%, -50%);
-            background: conic-gradient(from 0deg,
-                    rgba(34, 211, 238, 0.0),
-                    rgba(56, 189, 248, 0.35),
-                    rgba(168, 85, 247, 0.3),
-                    rgba(34, 211, 238, 0.38),
-                    rgba(34, 211, 238, 0.0));
-            filter: blur(34px);
-            border-radius: 50%;
-            animation: spinAura 6s linear infinite;
-            pointer-events: none;
-            z-index: 1;
-        }
-
-        .splash-flare-beam {
-            position: absolute;
-            top: 43%;
-            left: -40%;
-            width: 180%;
-            height: 4px;
-            background: linear-gradient(90deg, transparent 0%, rgba(56, 189, 248, 0.15) 25%, #e0f2fe 50%, rgba(56, 189, 248, 0.15) 75%, transparent 100%);
-            box-shadow: 0 0 24px 6px rgba(56, 189, 248, 0.75), 0 0 50px 12px rgba(14, 165, 233, 0.45);
-            opacity: 0;
-            pointer-events: none;
-            z-index: 4;
-        }
-
-        .splash-overlay.entering .splash-flare-beam {
-            animation: anamorphicSweep 0.85s ease-out 0.1s forwards;
-        }
-
-        .splash-overlay.exiting .splash-flare-beam {
-            animation: anamorphicExitFlash 0.55s ease-in forwards;
-        }
-
-        .splash-flash-burst {
-            position: absolute;
-            inset: 0;
-            background: radial-gradient(circle at 50% 45%, rgba(224, 242, 254, 0.92) 0%, rgba(56, 189, 248, 0.45) 45%, transparent 80%);
-            opacity: 0;
-            pointer-events: none;
-            z-index: 5;
-        }
-
-        .splash-overlay.entering .splash-flash-burst {
-            animation: entryFlashPulse 0.55s ease-out forwards;
-        }
-
-        .splash-overlay.exiting .splash-flash-burst {
-            animation: exitFlashPulse 0.55s ease-in-out forwards;
-        }
-
-        .splash-letterbox-bar {
-            position: relative;
-            z-index: 2;
-            margin-top: 14px;
-            width: 100%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 8px;
-            font-size: 9.5px;
-            font-weight: 900;
-            letter-spacing: 2.4px;
-            color: #7dd3fc;
-            text-shadow: 0 0 12px rgba(56, 189, 248, 0.8);
-            text-transform: uppercase;
-        }
-
-        .splash-center {
-            position: relative;
-            z-index: 2;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            gap: 11px;
-            transform: scale(0.95);
-        }
-
-        .splash-overlay.entering .splash-center {
-            animation: titleSlamIn 0.65s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-        }
-
-        .splash-overlay.active .splash-center {
-            transform: scale(1.04);
-            transition: transform 2.6s ease-out;
-        }
-
-        .splash-overlay.exiting .splash-center {
-            animation: titleZoomOut 0.55s cubic-bezier(0.55, 0, 0.9, 0.45) forwards;
-        }
-
-        .splash-ep-pill {
-            padding: 4px 14px;
-            border-radius: 999px;
-            background: rgba(2, 132, 199, 0.34);
-            border: 1px solid rgba(125, 211, 252, 0.85);
-            color: #f0f9ff;
-            font-size: 11px;
-            font-weight: 900;
-            letter-spacing: 2.2px;
-            text-transform: uppercase;
-            box-shadow: 0 0 24px rgba(56, 189, 248, 0.55), inset 0 0 10px rgba(125, 211, 252, 0.35);
-        }
-
-        .splash-main-title {
-            font-size: 27px;
-            font-weight: 950;
-            line-height: 1.12;
-            letter-spacing: 0.8px;
-            text-transform: uppercase;
-            background: linear-gradient(180deg, #ffffff 10%, #bae6fd 58%, #38bdf8 100%);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-            filter: drop-shadow(0 0 16px rgba(56, 189, 248, 0.85)) drop-shadow(0 6px 24px rgba(2, 132, 199, 0.75));
-            animation: neonTitlePulse 1.8s ease-in-out infinite alternate;
-        }
-
-        .splash-divider {
-            width: 96px;
-            height: 3px;
-            border-radius: 999px;
-            background: linear-gradient(90deg, transparent, #e0f2fe, #38bdf8, #e0f2fe, transparent);
-            box-shadow: 0 0 14px rgba(56, 189, 248, 0.9);
-        }
-
-        .splash-tagline {
-            font-size: 12.5px;
-            font-weight: 700;
-            color: #e2e8f0;
-            max-width: 265px;
-            line-height: 1.35;
-            text-shadow: 0 2px 10px rgba(0, 0, 0, 0.85);
-        }
-
-        .splash-rating-card {
-            position: relative;
-            z-index: 2;
-            margin-bottom: 14px;
-            border: 1.5px solid rgba(125, 211, 252, 0.75);
-            border-radius: 6px;
-            padding: 4px 10px;
-            font-size: 9px;
-            font-weight: 900;
-            letter-spacing: 1.3px;
-            color: #f8fafc;
-            background: rgba(15, 23, 42, 0.8);
-            box-shadow: 0 0 16px rgba(56, 189, 248, 0.35);
-            text-transform: uppercase;
-        }
-
-        @keyframes cinemaFlashIn {
-            0% {
-                opacity: 0;
-                filter: brightness(2.6) blur(10px);
-            }
-
-            45% {
-                opacity: 1;
-                filter: brightness(1.5) blur(1px);
-            }
-
-            100% {
-                opacity: 1;
-                filter: brightness(1) blur(0);
-            }
-        }
-
-        @keyframes cinemaWarpOut {
-            0% {
-                opacity: 1;
-                transform: scale(1);
-                filter: brightness(1) blur(0);
-            }
-
-            45% {
-                opacity: 1;
-                transform: scale(1.08);
-                filter: brightness(2.1) blur(2px);
-            }
-
-            100% {
-                opacity: 0;
-                transform: scale(1.24);
-                filter: brightness(3) blur(14px);
-            }
-        }
-
-        @keyframes titleSlamIn {
-            0% {
-                opacity: 0;
-                transform: scale(1.45) translateY(-10px);
-                letter-spacing: 4px;
-            }
-
-            70% {
-                opacity: 1;
-                transform: scale(0.97) translateY(2px);
-                letter-spacing: 0.6px;
-            }
-
-            100% {
-                opacity: 1;
-                transform: scale(1) translateY(0);
-                letter-spacing: 0.8px;
-            }
-        }
-
-        @keyframes titleZoomOut {
-            0% {
-                opacity: 1;
-                transform: scale(1.04);
-                letter-spacing: 0.8px;
-            }
-
-            100% {
-                opacity: 0;
-                transform: scale(1.45);
-                letter-spacing: 4px;
-            }
-        }
-
-        @keyframes anamorphicSweep {
-            0% {
-                opacity: 0;
-                transform: translateX(-35%) scaleX(0.4);
-            }
-
-            35% {
-                opacity: 1;
-                transform: translateX(0%) scaleX(1.1);
-            }
-
-            100% {
-                opacity: 0;
-                transform: translateX(40%) scaleX(0.5);
-            }
-        }
-
-        @keyframes anamorphicExitFlash {
-            0% {
-                opacity: 0;
-                transform: scaleY(1) scaleX(0.5);
-            }
-
-            50% {
-                opacity: 1;
-                transform: scaleY(3.5) scaleX(1.2);
-            }
-
-            100% {
-                opacity: 0;
-                transform: scaleY(0.2) scaleX(1.5);
-            }
-        }
-
-        @keyframes entryFlashPulse {
-            0% {
-                opacity: 0.95;
-            }
-
-            100% {
-                opacity: 0;
-            }
-        }
-
-        @keyframes exitFlashPulse {
-            0% {
-                opacity: 0;
-            }
-
-            50% {
-                opacity: 0.92;
-            }
-
-            100% {
-                opacity: 0;
-            }
-        }
-
-        @keyframes spinAura {
-            0% {
-                transform: translate(-50%, -50%) rotate(0deg);
-            }
-
-            100% {
-                transform: translate(-50%, -50%) rotate(360deg);
-            }
-        }
-
-        @keyframes neonTitlePulse {
-            0% {
-                filter: drop-shadow(0 0 12px rgba(56, 189, 248, 0.7)) drop-shadow(0 4px 18px rgba(2, 132, 199, 0.6));
-            }
-
-            100% {
-                filter: drop-shadow(0 0 24px rgba(125, 211, 252, 1)) drop-shadow(0 6px 30px rgba(14, 165, 233, 0.95));
-            }
-        }
-
-        .meme-header {
-            background: linear-gradient(180deg, #0f172a 0%, #162038 100%);
-            padding: 10px 12px 8px;
-            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-            text-align: center;
-            flex-shrink: 0;
-        }
-
-        .meme-title {
-            font-size: 14px;
-            font-weight: 900;
-            letter-spacing: 0.4px;
-            line-height: 1.2;
-            color: #ffffff;
-            text-transform: uppercase;
-        }
-
-        .meme-subpill {
-            display: inline-block;
-            margin-top: 5px;
-            padding: 3px 10px;
-            border-radius: 999px;
-            background: rgba(56, 189, 248, 0.16);
-            border: 1px solid rgba(56, 189, 248, 0.4);
-            color: #7dd3fc;
-            font-size: 10.5px;
-            font-weight: 800;
-            letter-spacing: 0.5px;
-        }
-
-        .group-bar {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            padding: 8px 12px;
-            background: #10192b;
-            border-bottom: 1px solid rgba(255, 255, 255, 0.07);
-            flex-shrink: 0;
-        }
-
-        .group-avatar {
-            width: 34px;
-            height: 34px;
-            border-radius: 50%;
-            background: linear-gradient(135deg, #0284c7, #22d3ee);
-            color: #ffffff;
-            font-weight: 900;
-            font-size: 10.5px;
-            display: grid;
-            place-items: center;
-            flex-shrink: 0;
-        }
-
-        .group-meta {
-            min-width: 0;
-            flex: 1;
-        }
-
-        .group-name {
-            font-size: 12.5px;
-            font-weight: 800;
-            color: #f8fafc;
-            line-height: 1.15;
-        }
-
-        .group-status {
-            font-size: 10.5px;
-            color: #34d399;
-            margin-top: 2px;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-        }
-
-        .messages-scroll {
-            flex: 1;
-            overflow-y: auto;
-            padding: 10px 10px 8px;
-            padding-right: calc(10px + var(--safe-right-pct));
-            display: flex;
-            flex-direction: column;
-            gap: 8px;
-            scrollbar-width: none;
-        }
-
-        .messages-scroll::-webkit-scrollbar {
-            display: none;
-        }
-
-        .system-pill {
-            align-self: center;
-            background: rgba(148, 163, 184, 0.14);
-            border: 1px solid rgba(148, 163, 184, 0.24);
-            color: #cbd5e1;
-            font-size: 10.5px;
-            font-weight: 700;
-            padding: 3px 10px;
-            border-radius: 999px;
-            animation: popIn 0.22s ease-out;
-        }
-
-        .system-pill.highlight {
-            background: rgba(2, 132, 199, 0.24);
-            border-color: rgba(34, 211, 238, 0.65);
-            color: #67e8f9;
-            box-shadow: 0 0 14px rgba(34, 211, 238, 0.22);
-        }
-
-        .msg-row {
-            display: flex;
-            align-items: flex-end;
-            gap: 6px;
-            max-width: 96%;
-            animation: popIn 0.22s ease-out;
-        }
-
-        .msg-row.right {
-            align-self: flex-end;
-            flex-direction: row-reverse;
-        }
-
-        .char-avatar {
-            width: 28px;
-            height: 28px;
-            border-radius: 50%;
-            color: #ffffff;
-            font-size: 8.5px;
-            font-weight: 900;
-            display: grid;
-            place-items: center;
-            flex-shrink: 0;
-            letter-spacing: -0.2px;
-        }
-
-        .bubble {
-            background: #172238;
-            border: 1px solid rgba(255, 255, 255, 0.08);
-            border-radius: 14px 14px 14px 4px;
-            padding: 7px 10px;
-            min-width: 0;
-            flex: 1;
-        }
-
-        .msg-row.right .bubble {
-            background: #0c2a46;
-            border-color: rgba(34, 211, 238, 0.35);
-            border-radius: 14px 14px 4px 14px;
-        }
-
-        .bubble-head {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 6px;
-            margin-bottom: 2px;
-        }
-
-        .sender-name {
-            font-size: 10.5px;
-            font-weight: 800;
-        }
-
-        .role-tag {
-            font-size: 8.5px;
-            font-weight: 800;
-            padding: 1px 5px;
-            border-radius: 4px;
-            background: rgba(255, 255, 255, 0.09);
-            color: #e2e8f0;
-            letter-spacing: 0.4px;
-        }
-
-        .bubble-text {
-            font-size: 12px;
-            line-height: 1.35;
-            color: #f1f5f9;
-            word-break: break-word;
-        }
-
-        .bubble-time {
-            margin-top: 3px;
-            font-size: 9px;
-            color: #94a3b8;
-            text-align: right;
-        }
-
-        .visual-card {
-            margin-top: 6px;
-            border-radius: 10px;
-            padding: 8px;
-            background: #081220;
-            border: 1px solid rgba(56, 189, 248, 0.3);
-            font-size: 10px;
-        }
-
-        .vc-title {
-            font-weight: 800;
-            color: #7dd3fc;
-            margin-bottom: 5px;
-            font-size: 10px;
-        }
-
-        .bar-track {
-            height: 8px;
-            border-radius: 999px;
-            background: rgba(255, 255, 255, 0.1);
-            overflow: hidden;
-            margin: 3px 0 6px;
-        }
-
-        .bar-fill-green {
-            height: 100%;
-            width: 14%;
-            background: #22c55e;
-            border-radius: 999px;
-        }
-
-        .bar-fill-red {
-            height: 100%;
-            width: 100%;
-            background: #f97316;
-            border-radius: 999px;
-        }
-
-        .proto-grid {
-            display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            gap: 4px;
-            margin-bottom: 5px;
-        }
-
-        .proto-chip {
-            text-align: center;
-            padding: 3px 4px;
-            border-radius: 6px;
-            background: rgba(2, 132, 199, 0.25);
-            border: 1px solid rgba(56, 189, 248, 0.45);
-            color: #e0f2fe;
-            font-weight: 800;
-            font-size: 9.5px;
-        }
-
-        .vc-foot {
-            color: #34d399;
-            font-weight: 700;
-            font-size: 9.5px;
-        }
-
-        .inline-typing-row {
-            display: none;
-            align-items: center;
-            gap: 6px;
-            padding: 2px 0;
-        }
-
-        .inline-typing-row.active {
-            display: flex;
-        }
-
-        .typing-pill {
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-            background: #172238;
-            border: 1px solid rgba(56, 189, 248, 0.35);
-            color: #bae6fd;
-            font-size: 10.5px;
-            font-weight: 700;
-            padding: 4px 10px;
-            border-radius: 999px;
-        }
-
-        .dots {
-            display: inline-flex;
-            gap: 2.5px;
-        }
-
-        .dots span {
-            width: 4px;
-            height: 4px;
-            border-radius: 50%;
-            background: #38bdf8;
-            animation: bounceDot 1s infinite ease-in-out;
-        }
-
-        .dots span:nth-child(2) {
-            animation-delay: 0.15s;
-        }
-
-        .dots span:nth-child(3) {
-            animation-delay: 0.3s;
-        }
-
-        .input-bar-wrap {
-            padding: 6px 10px 8px;
-            padding-right: calc(10px + var(--safe-right-pct));
-            background: #0f172a;
-            border-top: 1px solid rgba(255, 255, 255, 0.08);
-            display: flex;
-            align-items: center;
-            gap: 7px;
-            flex-shrink: 0;
-        }
-
-        .input-field-box {
-            flex: 1;
-            min-height: 34px;
-            max-height: 54px;
-            overflow-y: auto;
-            background: #1e293b;
-            border: 1px solid rgba(255, 255, 255, 0.12);
-            border-radius: 16px;
-            padding: 7px 11px;
-            font-size: 11px;
-            line-height: 1.25;
-            color: #94a3b8;
-            display: flex;
-            align-items: center;
-        }
-
-        .input-field-box.savage {
-            border-color: #ef4444;
-            background: rgba(127, 29, 29, 0.38);
-            color: #fca5a5;
-            font-weight: 700;
-        }
-
-        .input-field-box.polite {
-            border-color: #22d3ee;
-            background: rgba(12, 74, 110, 0.45);
-            color: #e0f2fe;
-            font-weight: 600;
-        }
-
-        .send-btn-visual {
-            width: 34px;
-            height: 34px;
-            border-radius: 50%;
-            background: #0284c7;
-            color: #ffffff;
-            font-size: 13px;
-            display: grid;
-            place-items: center;
-            flex-shrink: 0;
-        }
-
-        .linkedin-safe-footer {
-            height: var(--safe-bottom-pct);
-            width: 100%;
-            background: #090d16;
-            border-top: 1px dashed rgba(148, 163, 184, 0.22);
-            display: flex;
-            flex-direction: column;
-            justify-content: space-between;
-            padding: 5px 12px 4px;
-            flex-shrink: 0;
-        }
-
-        .safe-footer-row {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 8px;
-            font-size: 9.5px;
-            color: #64748b;
-            font-weight: 700;
-        }
-
-        .progress-track {
-            width: 100%;
-            height: 3px;
-            background: rgba(255, 255, 255, 0.12);
-            border-radius: 999px;
-            overflow: hidden;
-        }
-
-        .progress-fill {
-            height: 100%;
-            width: 0%;
-            background: linear-gradient(90deg, #38bdf8, #22c55e);
-            transition: width 0.2s linear;
-        }
-
-        .safe-guides-overlay {
-            display: none;
-            position: absolute;
-            inset: 0;
-            pointer-events: none;
-            z-index: 25;
-        }
-
-        .safe-guides-overlay.visible {
-            display: block;
-        }
-
-        .guide-right {
-            position: absolute;
-            top: 0;
-            right: 0;
-            bottom: var(--safe-bottom-pct);
-            width: var(--safe-right-pct);
-            background: rgba(244, 63, 94, 0.16);
-            border-left: 1px dashed rgba(251, 113, 133, 0.7);
-        }
-
-        .guide-bottom {
-            position: absolute;
-            left: 0;
-            right: 0;
-            bottom: 0;
-            height: var(--safe-bottom-pct);
-            background: rgba(250, 204, 21, 0.14);
-            border-top: 1px dashed rgba(250, 204, 21, 0.75);
-        }
-
-        .controls-panel {
-            width: 100%;
-            max-width: 440px;
-            background: var(--panel-bg);
-            border: 1px solid var(--panel-border);
-            border-radius: 14px;
-            padding: 10px;
-            display: grid;
-            grid-template-columns: repeat(4, 1fr);
-            gap: 6px;
-        }
-
-        button {
-            background: #1e293b;
-            color: #f8fafc;
-            border: 1px solid rgba(255, 255, 255, 0.12);
-            border-radius: 9px;
-            padding: 7px 6px;
-            font-size: 11px;
-            font-weight: 700;
-            cursor: pointer;
-            transition: background 0.15s ease, transform 0.1s ease;
-        }
-
-        button:hover {
-            background: #273549;
-        }
-
-        button:active {
-            transform: scale(0.98);
-        }
-
-        button.active {
-            background: #0369a1;
-            border-color: #38bdf8;
-            color: #e0f2fe;
-        }
-
-        button.export-btn {
-            grid-column: span 4;
-            background: linear-gradient(90deg, #0284c7, #0ea5e9);
-            border: none;
-            color: #ffffff;
-        }
-
-        .status-note {
-            width: 100%;
-            max-width: 440px;
-            font-size: 11px;
-            color: var(--text-muted);
-            text-align: center;
-            line-height: 1.35;
-        }
-
-        @keyframes popIn {
-            0% {
-                opacity: 0;
-                transform: translateY(6px) scale(0.97);
-            }
-
-            100% {
-                opacity: 1;
-                transform: translateY(0) scale(1);
-            }
-        }
-
-        @keyframes bounceDot {
-
-            0%,
-            80%,
-            100% {
-                transform: translateY(0);
-                opacity: 0.45;
-            }
-
-            40% {
-                transform: translateY(-3px);
-                opacity: 1;
-            }
-        }
-    </style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>9:16 Group Chat Engine</title>
+  <style>
+    :root {
+      --bg-outer: #070b14;
+      --panel-bg: #111827;
+      --panel-border: rgba(255, 255, 255, 0.1);
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --accent: #38bdf8;
+      --safe-bottom-pct: 15%;
+      --safe-right-pct: 8.5%;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      min-height: 100dvh;
+      background: radial-gradient(circle at top, #131c31 0%, var(--bg-outer) 70%);
+      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      padding: 12px 10px 28px;
+      gap: 12px;
+    }
+
+    body.clean-ui .top-bar,
+    body.clean-ui .controls-panel,
+    body.clean-ui .status-note,
+    body.clean-ui     .rec-live-badge {
+      display: none;
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      z-index: 30;
+      align-items: center;
+      gap: 6px;
+      background: rgba(185, 28, 28, 0.92);
+      border: 1px solid rgba(254, 202, 202, 0.75);
+      color: #ffffff;
+      font-size: 10px;
+      font-weight: 900;
+      letter-spacing: 0.7px;
+      padding: 4px 9px;
+      border-radius: 999px;
+      box-shadow: 0 4px 16px rgba(220, 38, 38, 0.55);
+      pointer-events: none;
+    }
+
+    .rec-live-badge.active {
+      display: inline-flex;
+    }
+
+    .rec-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #ffffff;
+      animation: recBlink 0.9s infinite ease-in-out;
+    }
+
+    @keyframes recBlink {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.25; transform: scale(0.75); }
+    }
+
+    .safe-guides-overlay {
+      display: none !important;
+    }
+
+    body.clean-ui {
+      padding: 0;
+      gap: 0;
+      background: #000000;
+      justify-content: center;
+    }
+
+    .top-bar {
+      width: 100%;
+      max-width: 440px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 12px;
+      padding: 8px 12px;
+      font-size: 12px;
+    }
+
+    .top-bar .ep-badge {
+      font-weight: 700;
+      color: var(--accent);
+      white-space: nowrap;
+    }
+
+    .top-bar .ep-source {
+      color: var(--text-muted);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .stage-wrap {
+      position: relative;
+      width: 100%;
+      max-width: 410px;
+      aspect-ratio: 9 / 16;
+      border-radius: 26px;
+      overflow: hidden;
+      background: #090d16;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.14);
+      display: flex;
+      flex-direction: column;
+      flex-shrink: 0;
+    }
+
+    body.clean-ui .stage-wrap {
+      max-width: 100vw;
+      max-height: 100dvh;
+      width: auto;
+      height: 100dvh;
+      border-radius: 0;
+      box-shadow: none;
+    }
+
+    .chat-active-area {
+      position: relative;
+      height: calc(100% - var(--safe-bottom-pct));
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      background: #0b1220;
+      overflow: hidden;
+    }
+
+    /* Flashy, Glowy Cinematic Movie Title Splash Overlay */
+    .splash-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 20;
+      background: radial-gradient(circle at 50% 38%, #0e3463 0%, #060d1f 62%, #02050c 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 24px 18px 20px;
+      text-align: center;
+      opacity: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    /* Cinema letterbox top & bottom bars */
+    .splash-overlay::before,
+    .splash-overlay::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      height: 22px;
+      background: #02040a;
+      z-index: 3;
+      transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .splash-overlay::before {
+      top: 0;
+      border-bottom: 1px solid rgba(56, 189, 248, 0.35);
+      transform: translateY(-100%);
+    }
+
+    .splash-overlay::after {
+      bottom: 0;
+      border-top: 1px solid rgba(56, 189, 248, 0.35);
+      transform: translateY(100%);
+    }
+
+    .splash-overlay.entering,
+    .splash-overlay.active {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .splash-overlay.entering::before,
+    .splash-overlay.active::before,
+    .splash-overlay.entering::after,
+    .splash-overlay.active::after {
+      transform: translateY(0);
+    }
+
+    .splash-overlay.entering {
+      animation: cinemaFlashIn 0.65s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    .splash-overlay.exiting {
+      pointer-events: none;
+      animation: cinemaWarpOut 0.6s cubic-bezier(0.55, 0, 0.9, 0.45) forwards;
+    }
+
+    .splash-overlay.exiting::before {
+      transform: translateY(-100%);
+    }
+
+    .splash-overlay.exiting::after {
+      transform: translateY(100%);
+    }
+
+    /* Rotating conic aura + sweeping anamorphic lens flare */
+    .splash-aura {
+      position: absolute;
+      width: 340px;
+      height: 340px;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background: conic-gradient(
+        from 0deg,
+        rgba(34, 211, 238, 0.0),
+        rgba(56, 189, 248, 0.35),
+        rgba(168, 85, 247, 0.3),
+        rgba(34, 211, 238, 0.38),
+        rgba(34, 211, 238, 0.0)
+      );
+      filter: blur(34px);
+      border-radius: 50%;
+      animation: spinAura 6s linear infinite;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    .splash-flare-beam {
+      position: absolute;
+      top: 43%;
+      left: -40%;
+      width: 180%;
+      height: 4px;
+      background: linear-gradient(90deg, transparent 0%, rgba(56, 189, 248, 0.15) 25%, #e0f2fe 50%, rgba(56, 189, 248, 0.15) 75%, transparent 100%);
+      box-shadow: 0 0 24px 6px rgba(56, 189, 248, 0.75), 0 0 50px 12px rgba(14, 165, 233, 0.45);
+      opacity: 0;
+      pointer-events: none;
+      z-index: 4;
+    }
+
+    .splash-overlay.entering .splash-flare-beam {
+      animation: anamorphicSweep 0.85s ease-out 0.1s forwards;
+    }
+
+    .splash-overlay.exiting .splash-flare-beam {
+      animation: anamorphicExitFlash 0.55s ease-in forwards;
+    }
+
+    .splash-flash-burst {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at 50% 45%, rgba(224, 242, 254, 0.92) 0%, rgba(56, 189, 248, 0.45) 45%, transparent 80%);
+      opacity: 0;
+      pointer-events: none;
+      z-index: 5;
+    }
+
+    .splash-overlay.entering .splash-flash-burst {
+      animation: entryFlashPulse 0.55s ease-out forwards;
+    }
+
+    .splash-overlay.exiting .splash-flash-burst {
+      animation: exitFlashPulse 0.55s ease-in-out forwards;
+    }
+
+    .splash-letterbox-bar {
+      position: relative;
+      z-index: 2;
+      margin-top: 14px;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      font-size: 9.5px;
+      font-weight: 900;
+      letter-spacing: 2.4px;
+      color: #7dd3fc;
+      text-shadow: 0 0 12px rgba(56, 189, 248, 0.8);
+      text-transform: uppercase;
+    }
+
+    .splash-center {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 11px;
+      transform: scale(0.95);
+    }
+
+    .splash-overlay.entering .splash-center {
+      animation: titleSlamIn 0.65s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    .splash-overlay.active .splash-center {
+      transform: scale(1.04);
+      transition: transform 2.6s ease-out;
+    }
+
+    .splash-overlay.exiting .splash-center {
+      animation: titleZoomOut 0.55s cubic-bezier(0.55, 0, 0.9, 0.45) forwards;
+    }
+
+    .splash-ep-pill {
+      padding: 4px 14px;
+      border-radius: 999px;
+      background: rgba(2, 132, 199, 0.34);
+      border: 1px solid rgba(125, 211, 252, 0.85);
+      color: #f0f9ff;
+      font-size: 11px;
+      font-weight: 900;
+      letter-spacing: 2.2px;
+      text-transform: uppercase;
+      box-shadow: 0 0 24px rgba(56, 189, 248, 0.55), inset 0 0 10px rgba(125, 211, 252, 0.35);
+    }
+
+    .splash-main-title {
+      font-size: 27px;
+      font-weight: 950;
+      line-height: 1.12;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+      background: linear-gradient(180deg, #ffffff 10%, #bae6fd 58%, #38bdf8 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 0 16px rgba(56, 189, 248, 0.85)) drop-shadow(0 6px 24px rgba(2, 132, 199, 0.75));
+      animation: neonTitlePulse 1.8s ease-in-out infinite alternate;
+    }
+
+    .splash-divider {
+      width: 96px;
+      height: 3px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, transparent, #e0f2fe, #38bdf8, #e0f2fe, transparent);
+      box-shadow: 0 0 14px rgba(56, 189, 248, 0.9);
+    }
+
+    .splash-tagline {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #e2e8f0;
+      max-width: 265px;
+      line-height: 1.35;
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.85);
+    }
+
+    .splash-rating-card {
+      position: relative;
+      z-index: 2;
+      margin-bottom: 14px;
+      border: 1.5px solid rgba(125, 211, 252, 0.75);
+      border-radius: 6px;
+      padding: 4px 10px;
+      font-size: 9px;
+      font-weight: 900;
+      letter-spacing: 1.3px;
+      color: #f8fafc;
+      background: rgba(15, 23, 42, 0.8);
+      box-shadow: 0 0 16px rgba(56, 189, 248, 0.35);
+      text-transform: uppercase;
+    }
+
+    @keyframes cinemaFlashIn {
+      0% { opacity: 0; filter: brightness(2.6) blur(10px); }
+      45% { opacity: 1; filter: brightness(1.5) blur(1px); }
+      100% { opacity: 1; filter: brightness(1) blur(0); }
+    }
+
+    @keyframes cinemaWarpOut {
+      0% { opacity: 1; transform: scale(1); filter: brightness(1) blur(0); }
+      45% { opacity: 1; transform: scale(1.08); filter: brightness(2.1) blur(2px); }
+      100% { opacity: 0; transform: scale(1.24); filter: brightness(3) blur(14px); }
+    }
+
+    @keyframes titleSlamIn {
+      0% { opacity: 0; transform: scale(1.45) translateY(-10px); letter-spacing: 4px; }
+      70% { opacity: 1; transform: scale(0.97) translateY(2px); letter-spacing: 0.6px; }
+      100% { opacity: 1; transform: scale(1) translateY(0); letter-spacing: 0.8px; }
+    }
+
+    @keyframes titleZoomOut {
+      0% { opacity: 1; transform: scale(1.04); letter-spacing: 0.8px; }
+      100% { opacity: 0; transform: scale(1.45); letter-spacing: 4px; }
+    }
+
+    @keyframes anamorphicSweep {
+      0% { opacity: 0; transform: translateX(-35%) scaleX(0.4); }
+      35% { opacity: 1; transform: translateX(0%) scaleX(1.1); }
+      100% { opacity: 0; transform: translateX(40%) scaleX(0.5); }
+    }
+
+    @keyframes anamorphicExitFlash {
+      0% { opacity: 0; transform: scaleY(1) scaleX(0.5); }
+      50% { opacity: 1; transform: scaleY(3.5) scaleX(1.2); }
+      100% { opacity: 0; transform: scaleY(0.2) scaleX(1.5); }
+    }
+
+    @keyframes entryFlashPulse {
+      0% { opacity: 0.95; }
+      100% { opacity: 0; }
+    }
+
+    @keyframes exitFlashPulse {
+      0% { opacity: 0; }
+      50% { opacity: 0.92; }
+      100% { opacity: 0; }
+    }
+
+    @keyframes spinAura {
+      0% { transform: translate(-50%, -50%) rotate(0deg); }
+      100% { transform: translate(-50%, -50%) rotate(360deg); }
+    }
+
+    @keyframes neonTitlePulse {
+      0% { filter: drop-shadow(0 0 12px rgba(56, 189, 248, 0.7)) drop-shadow(0 4px 18px rgba(2, 132, 199, 0.6)); }
+      100% { filter: drop-shadow(0 0 24px rgba(125, 211, 252, 1)) drop-shadow(0 6px 30px rgba(14, 165, 233, 0.95)); }
+    }
+
+    .meme-header {
+      background: linear-gradient(180deg, #0f172a 0%, #162038 100%);
+      padding: 10px 12px 8px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      text-align: center;
+      flex-shrink: 0;
+    }
+
+    .meme-title {
+      font-size: 14px;
+      font-weight: 900;
+      letter-spacing: 0.4px;
+      line-height: 1.2;
+      color: #ffffff;
+      text-transform: uppercase;
+    }
+
+    .meme-subpill {
+      display: inline-block;
+      margin-top: 5px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.16);
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      color: #7dd3fc;
+      font-size: 10.5px;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+    }
+
+    .group-bar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 12px;
+      background: #10192b;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+      flex-shrink: 0;
+    }
+
+    .group-avatar {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #0284c7, #22d3ee);
+      color: #ffffff;
+      font-weight: 900;
+      font-size: 10.5px;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .group-meta {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .group-name {
+      font-size: 12.5px;
+      font-weight: 800;
+      color: #f8fafc;
+      line-height: 1.15;
+    }
+
+    .group-status {
+      font-size: 10.5px;
+      color: #34d399;
+      margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .messages-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding: 10px 10px 8px;
+      padding-right: calc(10px + var(--safe-right-pct));
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      scrollbar-width: none;
+    }
+
+    .messages-scroll::-webkit-scrollbar {
+      display: none;
+    }
+
+    .system-pill {
+      align-self: center;
+      background: rgba(148, 163, 184, 0.14);
+      border: 1px solid rgba(148, 163, 184, 0.24);
+      color: #cbd5e1;
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 999px;
+      animation: popIn 0.22s ease-out;
+    }
+
+    .system-pill.highlight {
+      background: rgba(2, 132, 199, 0.24);
+      border-color: rgba(34, 211, 238, 0.65);
+      color: #67e8f9;
+      box-shadow: 0 0 14px rgba(34, 211, 238, 0.22);
+    }
+
+    .msg-row {
+      display: flex;
+      align-items: flex-end;
+      gap: 6px;
+      max-width: 96%;
+      animation: popIn 0.22s ease-out;
+    }
+
+    .msg-row.right {
+      align-self: flex-end;
+      flex-direction: row-reverse;
+    }
+
+    .char-avatar {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      color: #ffffff;
+      font-size: 8.5px;
+      font-weight: 900;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      letter-spacing: -0.2px;
+    }
+
+    .bubble {
+      background: #172238;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 14px 14px 14px 4px;
+      padding: 7px 10px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .msg-row.right .bubble {
+      background: #0c2a46;
+      border-color: rgba(34, 211, 238, 0.35);
+      border-radius: 14px 14px 4px 14px;
+    }
+
+    .bubble-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 2px;
+    }
+
+    .sender-name {
+      font-size: 10.5px;
+      font-weight: 800;
+    }
+
+    .role-tag {
+      font-size: 8.5px;
+      font-weight: 800;
+      padding: 1px 5px;
+      border-radius: 4px;
+      background: rgba(255, 255, 255, 0.09);
+      color: #e2e8f0;
+      letter-spacing: 0.4px;
+    }
+
+    .bubble-text {
+      font-size: 12px;
+      line-height: 1.35;
+      color: #f1f5f9;
+      word-break: break-word;
+    }
+
+    .bubble-time {
+      margin-top: 3px;
+      font-size: 9px;
+      color: #94a3b8;
+      text-align: right;
+    }
+
+    .visual-card {
+      margin-top: 6px;
+      border-radius: 10px;
+      padding: 8px;
+      background: #081220;
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      font-size: 10px;
+    }
+
+    .vc-title {
+      font-weight: 800;
+      color: #7dd3fc;
+      margin-bottom: 5px;
+      font-size: 10px;
+    }
+
+    .bar-track {
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.1);
+      overflow: hidden;
+      margin: 3px 0 6px;
+    }
+
+    .bar-fill-green {
+      height: 100%;
+      width: 14%;
+      background: #22c55e;
+      border-radius: 999px;
+    }
+
+    .bar-fill-red {
+      height: 100%;
+      width: 100%;
+      background: #f97316;
+      border-radius: 999px;
+    }
+
+    .proto-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 4px;
+      margin-bottom: 5px;
+    }
+
+    .proto-chip {
+      text-align: center;
+      padding: 3px 4px;
+      border-radius: 6px;
+      background: rgba(2, 132, 199, 0.25);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      color: #e0f2fe;
+      font-weight: 800;
+      font-size: 9.5px;
+    }
+
+    .vc-foot {
+      color: #34d399;
+      font-weight: 700;
+      font-size: 9.5px;
+    }
+
+    .inline-typing-row {
+      display: none;
+      align-items: center;
+      gap: 6px;
+      padding: 2px 0;
+    }
+
+    .inline-typing-row.active {
+      display: flex;
+    }
+
+    .typing-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #172238;
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      color: #bae6fd;
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
+    .dots {
+      display: inline-flex;
+      gap: 2.5px;
+    }
+
+    .dots span {
+      width: 4px;
+      height: 4px;
+      border-radius: 50%;
+      background: #38bdf8;
+      animation: bounceDot 1s infinite ease-in-out;
+    }
+
+    .dots span:nth-child(2) { animation-delay: 0.15s; }
+    .dots span:nth-child(3) { animation-delay: 0.3s; }
+
+    .input-bar-wrap {
+      padding: 6px 10px 8px;
+      padding-right: calc(10px + var(--safe-right-pct));
+      background: #0f172a;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-shrink: 0;
+    }
+
+    .input-field-box {
+      flex: 1;
+      min-height: 34px;
+      max-height: 54px;
+      overflow-y: auto;
+      background: #1e293b;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 16px;
+      padding: 7px 11px;
+      font-size: 11px;
+      line-height: 1.25;
+      color: #94a3b8;
+      display: flex;
+      align-items: center;
+    }
+
+    .input-field-box.savage {
+      border-color: #ef4444;
+      background: rgba(127, 29, 29, 0.38);
+      color: #fca5a5;
+      font-weight: 700;
+    }
+
+    .input-field-box.polite {
+      border-color: #22d3ee;
+      background: rgba(12, 74, 110, 0.45);
+      color: #e0f2fe;
+      font-weight: 600;
+    }
+
+    .send-btn-visual {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: #0284c7;
+      color: #ffffff;
+      font-size: 13px;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .linkedin-safe-footer {
+      height: var(--safe-bottom-pct);
+      width: 100%;
+      background: #090d16;
+      border-top: 1px dashed rgba(148, 163, 184, 0.22);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 5px 12px 4px;
+      flex-shrink: 0;
+    }
+
+    .safe-footer-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 9.5px;
+      color: #64748b;
+      font-weight: 700;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 3px;
+      background: rgba(255, 255, 255, 0.12);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #38bdf8, #22c55e);
+      transition: width 0.2s linear;
+    }
+
+    .safe-guides-overlay {
+      display: none;
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 25;
+    }
+
+    .safe-guides-overlay.visible {
+      display: block;
+    }
+
+    .guide-right {
+      position: absolute;
+      top: 0;
+      right: 0;
+      bottom: var(--safe-bottom-pct);
+      width: var(--safe-right-pct);
+      background: rgba(244, 63, 94, 0.16);
+      border-left: 1px dashed rgba(251, 113, 133, 0.7);
+    }
+
+    .guide-bottom {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: var(--safe-bottom-pct);
+      background: rgba(250, 204, 21, 0.14);
+      border-top: 1px dashed rgba(250, 204, 21, 0.75);
+    }
+
+    .controls-panel {
+      width: 100%;
+      max-width: 440px;
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 14px;
+      padding: 10px;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+    }
+
+    button {
+      background: #1e293b;
+      color: #f8fafc;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 9px;
+      padding: 7px 6px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.15s ease, transform 0.1s ease;
+    }
+
+    button:hover {
+      background: #273549;
+    }
+
+    button:active {
+      transform: scale(0.98);
+    }
+
+    button.active {
+      background: #0369a1;
+      border-color: #38bdf8;
+      color: #e0f2fe;
+    }
+
+    button.export-btn {
+      grid-column: span 4;
+      background: linear-gradient(90deg, #0284c7, #0ea5e9);
+      border: none;
+      color: #ffffff;
+    }
+
+    .status-note {
+      width: 100%;
+      max-width: 440px;
+      font-size: 11px;
+      color: var(--text-muted);
+      text-align: center;
+      line-height: 1.35;
+    }
+
+    @keyframes popIn {
+      0% { opacity: 0; transform: translateY(6px) scale(0.97); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    @keyframes bounceDot {
+      0%, 80%, 100% { transform: translateY(0); opacity: 0.45; }
+      40% { transform: translateY(-3px); opacity: 1; }
+    }
+  </style>
 </head>
-
 <body>
-    <div class="top-bar">
-        <span class="ep-badge" id="ep-badge">EPISODE</span>
-        <span class="ep-source" id="ep-source">Loading episode JSON...</span>
-    </div>
+  <div class="top-bar">
+    <span class="ep-badge" id="ep-badge">EPISODE</span>
+    <span class="ep-source" id="ep-source">Loading episode JSON...</span>
+  </div>
 
-    <div class="stage-wrap" id="stage-wrap">
-        <div class="chat-active-area">
-            <!-- Flashy, Glowy Movie-Style Episode Title Splash Screen -->
-            <div class="splash-overlay" id="splash-overlay">
-                <div class="splash-aura"></div>
-                <div class="splash-flare-beam"></div>
-                <div class="splash-flash-burst"></div>
-                <div class="splash-letterbox-bar" id="splash-series-tag">AWS STORAGE CHRONICLES</div>
-                <div class="splash-center">
-                    <div class="splash-ep-pill" id="splash-ep-label">EPISODE 01</div>
-                    <div class="splash-main-title" id="splash-main-title">NO CAP, JUST IOPS 💀</div>
-                    <div class="splash-divider"></div>
-                    <div class="splash-tagline" id="splash-tagline">Seven services. One group chat. Zero chill.</div>
-                </div>
-                <div class="splash-rating-card" id="splash-rating-badge">RATED IOPS-17 • TRUE MULTIPROTOCOL</div>
-            </div>
-
-            <div class="meme-header">
-                <div class="meme-title" id="meme-title">AWS STORAGE GROUP CHAT</div>
-                <div class="meme-subpill" id="meme-subpill">LOADING...</div>
-            </div>
-
-            <div class="group-bar">
-                <div class="group-avatar" id="group-avatar">AWS</div>
-                <div class="group-meta">
-                    <div class="group-name" id="group-name">GROUP CHAT</div>
-                    <div class="group-status" id="group-status">Online</div>
-                </div>
-            </div>
-
-            <div class="messages-scroll" id="messages-scroll">
-                <div class="inline-typing-row" id="inline-typing-row">
-                    <div class="typing-pill">
-                        <span id="typing-label">Someone is typing</span>
-                        <span class="dots"><span></span><span></span><span></span></span>
-                    </div>
-                </div>
-            </div>
-
-            <div class="input-bar-wrap">
-                <div class="input-field-box" id="input-field-box">Message group chat...</div>
-                <div class="send-btn-visual" id="send-btn-visual">➤</div>
-            </div>
+  <div class="stage-wrap" id="stage-wrap">
+    <div class="chat-active-area">
+      <!-- Flashy, Glowy Movie-Style Episode Title Splash Screen -->
+      <div class="splash-overlay" id="splash-overlay">
+        <div class="splash-aura"></div>
+        <div class="splash-flare-beam"></div>
+        <div class="splash-flash-burst"></div>
+        <div class="splash-letterbox-bar" id="splash-series-tag">AWS STORAGE CHRONICLES</div>
+        <div class="splash-center">
+          <div class="splash-ep-pill" id="splash-ep-label">EPISODE 01</div>
+          <div class="splash-main-title" id="splash-main-title">NO CAP, JUST IOPS 💀</div>
+          <div class="splash-divider"></div>
+          <div class="splash-tagline" id="splash-tagline">Seven services. One group chat. Zero chill.</div>
         </div>
+        <div class="splash-rating-card" id="splash-rating-badge">RATED IOPS-17 • TRUE MULTIPROTOCOL</div>
+      </div>
 
-        <div class="linkedin-safe-footer">
-            <div class="safe-footer-row">
-                <span id="footer-badge">SOUND ON • 15% SAFE ZONE</span>
-                <span id="time-readout">0:00</span>
-            </div>
-            <div class="progress-track">
-                <div class="progress-fill" id="progress-fill"></div>
-            </div>
+      <div class="meme-header">
+        <div class="meme-title" id="meme-title">AWS STORAGE GROUP CHAT</div>
+        <div class="meme-subpill" id="meme-subpill">LOADING...</div>
+      </div>
+
+      <div class="group-bar">
+        <div class="group-avatar" id="group-avatar">AWS</div>
+        <div class="group-meta">
+          <div class="group-name" id="group-name">GROUP CHAT</div>
+          <div class="group-status" id="group-status">Online</div>
         </div>
+      </div>
 
-        <div class="safe-guides-overlay" id="safe-guides-overlay">
-            <div class="guide-right"></div>
-            <div class="guide-bottom"></div>
+      <div class="messages-scroll" id="messages-scroll">
+        <div class="inline-typing-row" id="inline-typing-row">
+          <div class="typing-pill">
+            <span id="typing-label">Someone is typing</span>
+            <span class="dots"><span></span><span></span><span></span></span>
+          </div>
         </div>
+      </div>
+
+      <div class="input-bar-wrap">
+        <div class="input-field-box" id="input-field-box">Message group chat...</div>
+        <div class="send-btn-visual" id="send-btn-visual">➤</div>
+      </div>
     </div>
 
-    <div class="controls-panel">
-        <button id="btn-play">Pause</button>
-        <button id="btn-restart">Restart</button>
-        <button id="btn-speed">1.0x</button>
-        <button id="btn-splash" class="active">Splash On</button>
-        <button id="btn-bgm" class="active">BGM On</button>
-        <button id="btn-sfx" class="active">SFX On</button>
-        <button id="btn-guides">Guides</button>
-        <button id="btn-clean">Clean UI</button>
-        <button id="btn-export" class="export-btn">Export .WebM Video</button>
+    <div class="linkedin-safe-footer">
+      <div class="safe-footer-row">
+        <span id="footer-badge">SOUND ON • 15% SAFE ZONE</span>
+        <span id="time-readout">0:00</span>
+      </div>
+      <div class="progress-track">
+        <div class="progress-fill" id="progress-fill"></div>
+      </div>
     </div>
 
-    <div class="status-note" id="status-note">
-        Engine ready. Pass <code>?episode=episode_02.json</code> or <code>?splash=2500</code> / <code>?splash=0</code>.
+        <div class="rec-live-badge" id="rec-live-badge">
+      <span class="rec-dot"></span>
+      <span>REC • EXPORTING .WEBM</span>
     </div>
 
-    <script>
-        (function () {
-            const SPEEDS = [0.5, 0.75, 1.0, 1.25, 1.5, 2.0];
-            const FALLBACK_EPISODE = {
-                episodeId: "ep-01",
-                headerTitle: "AWS STORAGE IN 2026: NO CAP, JUST IOPS 💀",
-                subPill: "WHO ACTUALLY CARRIES THE SQUAD? 👀",
-                groupName: "AWS STORAGE ONLY",
-                groupStatus: "7 online • live chat",
-                footerBadge: "SOUND ON • 15% SAFE ZONE",
-                defaultSpeed: 1.0,
-                bgmModeSwitchAtBeat: 2,
-                splash: {
-                    enabled: true,
-                    durationMs: 2600,
-                    seriesTag: "AWS STORAGE CHRONICLES • SEASON 1",
-                    episodeLabel: "EPISODE 01",
-                    mainTitle: "NO CAP, JUST IOPS 💀",
-                    tagline: "Seven services. One group chat. Zero chill.",
-                    ratingBadge: "RATED IOPS-17 • TRUE MULTIPROTOCOL"
-                },
-                characters: {
-                    S3: { name: "Amazon S3", short: "S3", side: "left", color: "#10b981", badge: "BUCKET", pitch: 520 },
-                    FSxN: { name: "FSx for NetApp ONTAP", short: "FSxN", side: "right", color: "#0284c7", badge: "ONTAP", pitch: 360 }
-                },
-                beats: [
-                    { type: "system", text: "S3 created the group", sfx: "chime", pauseAfterMs: 800 },
-                    { type: "message", sender: "S3", typingMs: 700, text: "Eleven nines in the building bestie ☕", time: "10:00 AM", sfx: "pop", pauseAfterMs: 900 },
-                    {
-                        type: "message",
-                        sender: "FSxN",
-                        typingMs: 700,
-                        savageDraft: "bro your copy-paste ETL is cooked 😭",
-                        text: "NFS + SMB + S3 on the same live dataset for AI/ML & analytics—zero copies needed ✨",
-                        time: "10:01 AM",
-                        card: "multiprotocol",
-                        sfx: "chaching",
-                        pauseAfterMs: 1200
-                    }
-                ]
-            };
+    <div class="safe-guides-overlay" id="safe-guides-overlay">
+      <div class="guide-right"></div>
+      <div class="guide-bottom"></div>
+    </div>
+  </div>
 
-            const els = {
-                epBadge: document.getElementById("ep-badge"),
-                epSource: document.getElementById("ep-source"),
-                splashOverlay: document.getElementById("splash-overlay"),
-                splashSeriesTag: document.getElementById("splash-series-tag"),
-                splashEpLabel: document.getElementById("splash-ep-label"),
-                splashMainTitle: document.getElementById("splash-main-title"),
-                splashTagline: document.getElementById("splash-tagline"),
-                splashRatingBadge: document.getElementById("splash-rating-badge"),
-                memeTitle: document.getElementById("meme-title"),
-                memeSubpill: document.getElementById("meme-subpill"),
-                groupName: document.getElementById("group-name"),
-                groupStatus: document.getElementById("group-status"),
-                messagesScroll: document.getElementById("messages-scroll"),
-                inlineTypingRow: document.getElementById("inline-typing-row"),
-                typingLabel: document.getElementById("typing-label"),
-                inputFieldBox: document.getElementById("input-field-box"),
-                sendBtnVisual: document.getElementById("send-btn-visual"),
-                footerBadge: document.getElementById("footer-badge"),
-                timeReadout: document.getElementById("time-readout"),
-                progressFill: document.getElementById("progress-fill"),
-                safeGuidesOverlay: document.getElementById("safe-guides-overlay"),
-                btnPlay: document.getElementById("btn-play"),
-                btnRestart: document.getElementById("btn-restart"),
-                btnSpeed: document.getElementById("btn-speed"),
-                btnSplash: document.getElementById("btn-splash"),
-                btnBgm: document.getElementById("btn-bgm"),
-                btnSfx: document.getElementById("btn-sfx"),
-                btnGuides: document.getElementById("btn-guides"),
-                btnClean: document.getElementById("btn-clean"),
-                btnExport: document.getElementById("btn-export"),
-                statusNote: document.getElementById("status-note")
-            };
+  <div class="controls-panel">
+    <button id="btn-play">Pause</button>
+    <button id="btn-restart">Restart</button>
+    <button id="btn-speed">1.0x</button>
+    <button id="btn-splash" class="active">Splash On</button>
+    <button id="btn-bgm" class="active">BGM On</button>
+    <button id="btn-sfx" class="active">SFX On</button>
+    <button id="btn-guides">Guides</button>
+    <button id="btn-clean">Clean UI</button>
+    <button id="btn-export" class="export-btn">Export .WebM Video</button>
+  </div>
 
-            let episode = FALLBACK_EPISODE;
-            let speedIndex = 2;
-            let isPlaying = true;
-            let splashEnabled = true;
-            let splashDurationMs = 2600;
-            let splashPhase = "off"; // off | entering | active | exiting
-            let splashPhaseStart = 0;
-            let bgmEnabled = true;
-            let sfxEnabled = true;
-            let guidesVisible = false;
-            let beatCursor = 0;
-            let elapsedSec = 0;
-            let renderedHistory = [];
-            let activeTypingText = "";
-            let activeInputMode = "idle";
-            let runToken = 0;
-            let audioCtx = null;
-            let audioDest = null;
-            let bgmTimer = null;
-            let bgmStep = 0;
+  <div class="status-note" id="status-note">
+    Engine ready. Pass <code>?episode=episode_02.json</code> or <code>?splash=2500</code> / <code>?splash=0</code>.
+  </div>
 
-            function getSpeed() {
-                return SPEEDS[speedIndex] || 1.0;
+  <script>
+    (function () {
+      const SPEEDS = [0.5, 0.75, 1.0, 1.25, 1.5, 2.0];
+      const FALLBACK_EPISODE = {
+        episodeId: "ep-01",
+        headerTitle: "AWS STORAGE IN 2026: NO CAP, JUST IOPS 💀",
+        subPill: "WHO ACTUALLY CARRIES THE SQUAD? 👀",
+        groupName: "AWS STORAGE ONLY",
+        groupStatus: "7 online • live chat",
+        footerBadge: "SOUND ON • 15% SAFE ZONE",
+        defaultSpeed: 1.0,
+        bgmModeSwitchAtBeat: 2,
+        splash: {
+          enabled: true,
+          durationMs: 2600,
+          seriesTag: "AWS STORAGE CHRONICLES • SEASON 1",
+          episodeLabel: "EPISODE 01",
+          mainTitle: "NO CAP, JUST IOPS 💀",
+          tagline: "Seven services. One group chat. Zero chill.",
+          ratingBadge: "RATED IOPS-17 • TRUE MULTIPROTOCOL"
+        },
+        characters: {
+          S3:   { name: "Amazon S3",            short: "S3",   side: "left",  color: "#10b981", badge: "BUCKET", pitch: 520 },
+          FSxN: { name: "FSx for NetApp ONTAP", short: "FSxN", side: "right", color: "#0284c7", badge: "ONTAP",  pitch: 360 }
+        },
+        beats: [
+          { type: "system", text: "S3 created the group", sfx: "chime", pauseAfterMs: 800 },
+          { type: "message", sender: "S3", typingMs: 700, text: "Eleven nines in the building bestie ☕", time: "10:00 AM", sfx: "pop", pauseAfterMs: 900 },
+          {
+            type: "message",
+            sender: "FSxN",
+            typingMs: 700,
+            savageDraft: "bro your copy-paste ETL is cooked 😭",
+            text: "NFS + SMB + S3 on the same live dataset for AI/ML & analytics—zero copies needed ✨",
+            time: "10:01 AM",
+            card: "multiprotocol",
+            sfx: "chaching",
+            pauseAfterMs: 1200
+          }
+        ]
+      };
+
+      const els = {
+        epBadge: document.getElementById("ep-badge"),
+        epSource: document.getElementById("ep-source"),
+        splashOverlay: document.getElementById("splash-overlay"),
+        splashSeriesTag: document.getElementById("splash-series-tag"),
+        splashEpLabel: document.getElementById("splash-ep-label"),
+        splashMainTitle: document.getElementById("splash-main-title"),
+        splashTagline: document.getElementById("splash-tagline"),
+        splashRatingBadge: document.getElementById("splash-rating-badge"),
+        memeTitle: document.getElementById("meme-title"),
+        memeSubpill: document.getElementById("meme-subpill"),
+        groupName: document.getElementById("group-name"),
+        groupStatus: document.getElementById("group-status"),
+        messagesScroll: document.getElementById("messages-scroll"),
+        inlineTypingRow: document.getElementById("inline-typing-row"),
+        typingLabel: document.getElementById("typing-label"),
+        inputFieldBox: document.getElementById("input-field-box"),
+        sendBtnVisual: document.getElementById("send-btn-visual"),
+        footerBadge: document.getElementById("footer-badge"),
+        timeReadout: document.getElementById("time-readout"),
+        progressFill: document.getElementById("progress-fill"),
+        safeGuidesOverlay: document.getElementById("safe-guides-overlay"),
+        btnPlay: document.getElementById("btn-play"),
+        btnRestart: document.getElementById("btn-restart"),
+        btnSpeed: document.getElementById("btn-speed"),
+        btnSplash: document.getElementById("btn-splash"),
+        btnBgm: document.getElementById("btn-bgm"),
+        btnSfx: document.getElementById("btn-sfx"),
+        btnGuides: document.getElementById("btn-guides"),
+        btnClean: document.getElementById("btn-clean"),
+        btnExport: document.getElementById("btn-export"),
+        recLiveBadge: document.getElementById("rec-live-badge"),
+        statusNote: document.getElementById("status-note")
+      };
+
+      let episode = FALLBACK_EPISODE;
+      let speedIndex = 2;
+      let isPlaying = true;
+      let splashEnabled = true;
+      let splashDurationMs = 2600;
+      let splashPhase = "off"; // off | entering | active | exiting
+      let splashPhaseStart = 0;
+      let bgmEnabled = true;
+      let sfxEnabled = true;
+      let guidesVisible = false;
+      let beatCursor = 0;
+      let elapsedSec = 0;
+      let renderedHistory = [];
+      let activeTypingText = "";
+      let activeInputMode = "idle";
+      let runToken = 0;
+      let audioCtx = null;
+      let audioDest = null;
+      let bgmTimer = null;
+      let bgmStep = 0;
+
+      function getSpeed() {
+        return SPEEDS[speedIndex] || 1.0;
+      }
+
+      function sleep(ms) {
+        const scaled = Math.max(40, ms / getSpeed());
+        return new Promise((resolve) => setTimeout(resolve, scaled));
+      }
+
+      function ensureAudio() {
+        try {
+          if (!audioCtx) {
+            const Ctx = window.AudioContext || window.webkitAudioContext;
+            if (!Ctx) return null;
+            audioCtx = new Ctx();
+            audioDest = audioCtx.createMediaStreamDestination();
+          }
+          if (audioCtx.state === "suspended") {
+            audioCtx.resume().catch(() => {});
+          }
+          return audioCtx;
+        } catch (_) {
+          return null;
+        }
+      }
+
+      function playTone(freq, duration, type, gainVal, slideToFreq) {
+        if (!sfxEnabled) return;
+        const ctx = ensureAudio();
+        if (!ctx) return;
+        try {
+          const now = ctx.currentTime;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = type || "sine";
+          osc.frequency.setValueAtTime(freq, now);
+          if (slideToFreq) {
+            osc.frequency.exponentialRampToValueAtTime(Math.max(40, slideToFreq), now + duration);
+          }
+          gain.gain.setValueAtTime(0.0001, now);
+          gain.gain.linearRampToValueAtTime(gainVal || 0.08, now + 0.015);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          if (audioDest) gain.connect(audioDest);
+          osc.start(now);
+          osc.stop(now + duration + 0.02);
+        } catch (_) {}
+      }
+
+      function playCinematicIntroSting() {
+        if (!sfxEnabled) return;
+        // Sub-bass impact + rising synth brass + crystalline title flare
+        playTone(55.0, 1.9, "sawtooth", 0.09, 130.81);
+        playTone(110.0, 1.8, "triangle", 0.08, 220.0);
+        setTimeout(() => {
+          playTone(523.25, 0.4, "sine", 0.08, 1046.5);
+          playTone(659.25, 0.5, "triangle", 0.07);
+        }, 280);
+      }
+
+      function playCinematicExitWhoosh() {
+        if (!sfxEnabled) return;
+        // High-energy warp sweep + bass drop into chat reveal
+        playTone(320, 0.42, "sawtooth", 0.07, 1480);
+        setTimeout(() => playTone(120, 0.35, "sine", 0.14, 46), 260);
+      }
+
+      function triggerSfx(name, pitchBase) {
+        if (!sfxEnabled) return;
+        const p = pitchBase || 460;
+        if (name === "pop") {
+          playTone(p * 0.85, 0.09, "sine", 0.08, p * 1.25);
+        } else if (name === "chime") {
+          playTone(587.33, 0.14, "triangle", 0.08);
+          setTimeout(() => playTone(880, 0.2, "triangle", 0.08), 90);
+        } else if (name === "vip") {
+          playTone(261.63, 0.16, "sawtooth", 0.07);
+          setTimeout(() => playTone(329.63, 0.16, "sawtooth", 0.07), 110);
+          setTimeout(() => playTone(392.0, 0.28, "sawtooth", 0.08), 220);
+        } else if (name === "trombone") {
+          playTone(233.08, 0.22, "sawtooth", 0.07, 220);
+          setTimeout(() => playTone(220.0, 0.22, "sawtooth", 0.07, 207.65), 230);
+          setTimeout(() => playTone(207.65, 0.22, "sawtooth", 0.07, 196.0), 460);
+          setTimeout(() => playTone(196.0, 0.45, "sawtooth", 0.08, 146.83), 690);
+        } else if (name === "zoom") {
+          playTone(220, 0.28, "sawtooth", 0.07, 980);
+        } else if (name === "chaching") {
+          playTone(1318.5, 0.12, "sine", 0.09);
+          setTimeout(() => playTone(1975.5, 0.26, "triangle", 0.09), 90);
+        } else if (name === "cricket") {
+          for (let i = 0; i < 3; i++) {
+            setTimeout(() => playTone(4100, 0.045, "sine", 0.03, 4450), i * 85);
+          }
+        } else if (name === "bass") {
+          playTone(110, 0.35, "sine", 0.16, 48);
+        }
+      }
+
+      function startBgmLoop() {
+        if (bgmTimer) clearInterval(bgmTimer);
+        const quirkyNotes = [261.63, 329.63, 392.0, 329.63, 293.66, 349.23, 440.0, 349.23];
+        const funkBass = [110.0, 110.0, 130.81, 146.83, 110.0, 164.81, 146.83, 130.81];
+
+        bgmTimer = setInterval(() => {
+          if (!isPlaying || !bgmEnabled || splashPhase !== "off") return;
+          const ctx = ensureAudio();
+          if (!ctx) return;
+          try {
+            const now = ctx.currentTime;
+            const isFunk = beatCursor >= (episode.bgmModeSwitchAtBeat || 0);
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            if (isFunk) {
+              osc.type = "triangle";
+              osc.frequency.setValueAtTime(funkBass[bgmStep % funkBass.length], now);
+              gain.gain.setValueAtTime(0.045, now);
+            } else {
+              osc.type = "sine";
+              osc.frequency.setValueAtTime(quirkyNotes[bgmStep % quirkyNotes.length], now);
+              gain.gain.setValueAtTime(0.032, now);
             }
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.18);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            if (audioDest) gain.connect(audioDest);
+            osc.start(now);
+            osc.stop(now + 0.2);
+            bgmStep++;
+          } catch (_) {}
+        }, 280);
+      }
 
-            function sleep(ms) {
-                const scaled = Math.max(40, ms / getSpeed());
-                return new Promise((resolve) => setTimeout(resolve, scaled));
-            }
+      function getSplashConfig() {
+        const s = episode.splash || {};
+        return {
+          seriesTag: s.seriesTag || "AWS STORAGE CHRONICLES",
+          episodeLabel: s.episodeLabel || (episode.episodeId || "EPISODE 01").toUpperCase(),
+          mainTitle: s.mainTitle || episode.headerTitle || "AWS STORAGE GROUP CHAT",
+          tagline: s.tagline || episode.subPill || "Seven services. One chat.",
+          ratingBadge: s.ratingBadge || "RATED IOPS-17 • SOUND ON"
+        };
+      }
 
-            function ensureAudio() {
-                try {
-                    if (!audioCtx) {
-                        const Ctx = window.AudioContext || window.webkitAudioContext;
-                        if (!Ctx) return null;
-                        audioCtx = new Ctx();
-                        audioDest = audioCtx.createMediaStreamDestination();
-                    }
-                    if (audioCtx.state === "suspended") {
-                        audioCtx.resume().catch(() => { });
-                    }
-                    return audioCtx;
-                } catch (_) {
-                    return null;
-                }
-            }
+      function applyEpisodeHeader() {
+        episode.characters = episode.characters || FALLBACK_EPISODE.characters;
+        episode.beats = Array.isArray(episode.beats) && episode.beats.length ? episode.beats : FALLBACK_EPISODE.beats;
 
-            function playTone(freq, duration, type, gainVal, slideToFreq) {
-                if (!sfxEnabled) return;
-                const ctx = ensureAudio();
-                if (!ctx) return;
-                try {
-                    const now = ctx.currentTime;
-                    const osc = ctx.createOscillator();
-                    const gain = ctx.createGain();
-                    osc.type = type || "sine";
-                    osc.frequency.setValueAtTime(freq, now);
-                    if (slideToFreq) {
-                        osc.frequency.exponentialRampToValueAtTime(Math.max(40, slideToFreq), now + duration);
-                    }
-                    gain.gain.setValueAtTime(0.0001, now);
-                    gain.gain.linearRampToValueAtTime(gainVal || 0.08, now + 0.015);
-                    gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
-                    osc.connect(gain);
-                    gain.connect(ctx.destination);
-                    if (audioDest) gain.connect(audioDest);
-                    osc.start(now);
-                    osc.stop(now + duration + 0.02);
-                } catch (_) { }
-            }
+        document.title = episode.headerTitle || "9:16 Group Chat Episode";
+        els.epBadge.textContent = (episode.episodeId || "EPISODE").toUpperCase();
+        els.memeTitle.textContent = episode.headerTitle || "AWS STORAGE GROUP CHAT";
+        els.memeSubpill.textContent = episode.subPill || "LIVE GROUP CHAT";
+        els.groupName.textContent = episode.groupName || "GROUP CHAT";
+        els.groupStatus.textContent = episode.groupStatus || "Online";
+        els.footerBadge.textContent = episode.footerBadge || "SOUND ON • 15% SAFE ZONE";
 
-            function playCinematicIntroSting() {
-                if (!sfxEnabled) return;
-                // Sub-bass impact + rising synth brass + crystalline title flare
-                playTone(55.0, 1.9, "sawtooth", 0.09, 130.81);
-                playTone(110.0, 1.8, "triangle", 0.08, 220.0);
-                setTimeout(() => {
-                    playTone(523.25, 0.4, "sine", 0.08, 1046.5);
-                    playTone(659.25, 0.5, "triangle", 0.07);
-                }, 280);
-            }
+        const sc = getSplashConfig();
+        els.splashSeriesTag.textContent = sc.seriesTag;
+        els.splashEpLabel.textContent = sc.episodeLabel;
+        els.splashMainTitle.textContent = sc.mainTitle;
+        els.splashTagline.textContent = sc.tagline;
+        els.splashRatingBadge.textContent = sc.ratingBadge;
+      }
 
-            function playCinematicExitWhoosh() {
-                if (!sfxEnabled) return;
-                // High-energy warp sweep + bass drop into chat reveal
-                playTone(320, 0.42, "sawtooth", 0.07, 1480);
-                setTimeout(() => playTone(120, 0.35, "sine", 0.14, 46), 260);
-            }
-
-            function triggerSfx(name, pitchBase) {
-                if (!sfxEnabled) return;
-                const p = pitchBase || 460;
-                if (name === "pop") {
-                    playTone(p * 0.85, 0.09, "sine", 0.08, p * 1.25);
-                } else if (name === "chime") {
-                    playTone(587.33, 0.14, "triangle", 0.08);
-                    setTimeout(() => playTone(880, 0.2, "triangle", 0.08), 90);
-                } else if (name === "vip") {
-                    playTone(261.63, 0.16, "sawtooth", 0.07);
-                    setTimeout(() => playTone(329.63, 0.16, "sawtooth", 0.07), 110);
-                    setTimeout(() => playTone(392.0, 0.28, "sawtooth", 0.08), 220);
-                } else if (name === "trombone") {
-                    playTone(233.08, 0.22, "sawtooth", 0.07, 220);
-                    setTimeout(() => playTone(220.0, 0.22, "sawtooth", 0.07, 207.65), 230);
-                    setTimeout(() => playTone(207.65, 0.22, "sawtooth", 0.07, 196.0), 460);
-                    setTimeout(() => playTone(196.0, 0.45, "sawtooth", 0.08, 146.83), 690);
-                } else if (name === "zoom") {
-                    playTone(220, 0.28, "sawtooth", 0.07, 980);
-                } else if (name === "chaching") {
-                    playTone(1318.5, 0.12, "sine", 0.09);
-                    setTimeout(() => playTone(1975.5, 0.26, "triangle", 0.09), 90);
-                } else if (name === "cricket") {
-                    for (let i = 0; i < 3; i++) {
-                        setTimeout(() => playTone(4100, 0.045, "sine", 0.03, 4450), i * 85);
-                    }
-                } else if (name === "bass") {
-                    playTone(110, 0.35, "sine", 0.16, 48);
-                }
-            }
-
-            function startBgmLoop() {
-                if (bgmTimer) clearInterval(bgmTimer);
-                const quirkyNotes = [261.63, 329.63, 392.0, 329.63, 293.66, 349.23, 440.0, 349.23];
-                const funkBass = [110.0, 110.0, 130.81, 146.83, 110.0, 164.81, 146.83, 130.81];
-
-                bgmTimer = setInterval(() => {
-                    if (!isPlaying || !bgmEnabled || splashPhase !== "off") return;
-                    const ctx = ensureAudio();
-                    if (!ctx) return;
-                    try {
-                        const now = ctx.currentTime;
-                        const isFunk = beatCursor >= (episode.bgmModeSwitchAtBeat || 0);
-                        const osc = ctx.createOscillator();
-                        const gain = ctx.createGain();
-                        if (isFunk) {
-                            osc.type = "triangle";
-                            osc.frequency.setValueAtTime(funkBass[bgmStep % funkBass.length], now);
-                            gain.gain.setValueAtTime(0.045, now);
-                        } else {
-                            osc.type = "sine";
-                            osc.frequency.setValueAtTime(quirkyNotes[bgmStep % quirkyNotes.length], now);
-                            gain.gain.setValueAtTime(0.032, now);
-                        }
-                        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.18);
-                        osc.connect(gain);
-                        gain.connect(ctx.destination);
-                        if (audioDest) gain.connect(audioDest);
-                        osc.start(now);
-                        osc.stop(now + 0.2);
-                        bgmStep++;
-                    } catch (_) { }
-                }, 280);
-            }
-
-            function getSplashConfig() {
-                const s = episode.splash || {};
-                return {
-                    seriesTag: s.seriesTag || "AWS STORAGE CHRONICLES",
-                    episodeLabel: s.episodeLabel || (episode.episodeId || "EPISODE 01").toUpperCase(),
-                    mainTitle: s.mainTitle || episode.headerTitle || "AWS STORAGE GROUP CHAT",
-                    tagline: s.tagline || episode.subPill || "Seven services. One chat.",
-                    ratingBadge: s.ratingBadge || "RATED IOPS-17 • SOUND ON"
-                };
-            }
-
-            function applyEpisodeHeader() {
-                episode.characters = episode.characters || FALLBACK_EPISODE.characters;
-                episode.beats = Array.isArray(episode.beats) && episode.beats.length ? episode.beats : FALLBACK_EPISODE.beats;
-
-                document.title = episode.headerTitle || "9:16 Group Chat Episode";
-                els.epBadge.textContent = (episode.episodeId || "EPISODE").toUpperCase();
-                els.memeTitle.textContent = episode.headerTitle || "AWS STORAGE GROUP CHAT";
-                els.memeSubpill.textContent = episode.subPill || "LIVE GROUP CHAT";
-                els.groupName.textContent = episode.groupName || "GROUP CHAT";
-                els.groupStatus.textContent = episode.groupStatus || "Online";
-                els.footerBadge.textContent = episode.footerBadge || "SOUND ON • 15% SAFE ZONE";
-
-                const sc = getSplashConfig();
-                els.splashSeriesTag.textContent = sc.seriesTag;
-                els.splashEpLabel.textContent = sc.episodeLabel;
-                els.splashMainTitle.textContent = sc.mainTitle;
-                els.splashTagline.textContent = sc.tagline;
-                els.splashRatingBadge.textContent = sc.ratingBadge;
-            }
-
-            function buildCardMarkup(cardType) {
-                if (cardType === "efficiency") {
-                    return `
+      function buildCardMarkup(cardType) {
+        if (cardType === "efficiency") {
+          return `
             <div class="visual-card">
               <div class="vc-title">📊 Storage Footprint Reality Check</div>
               <div>Actual Physical Footprint (1x)</div>
@@ -1343,9 +1271,9 @@
               <div class="vc-foot">Less capacity billed • Faster clones</div>
             </div>
           `;
-                }
-                if (cardType === "multiprotocol") {
-                    return `
+        }
+        if (cardType === "multiprotocol") {
+          return `
             <div class="visual-card">
               <div class="vc-title">⚡ True Multiprotocol • Single Live Dataset</div>
               <div class="proto-grid">
@@ -1356,625 +1284,922 @@
               <div class="vc-foot">Same data • Zero ETL copy drama for AI/ML & analytics</div>
             </div>
           `;
-                }
-                return "";
-            }
-
-            function renderBeatToDom(beat) {
-                if (!beat) return;
-                if (beat.type === "system") {
-                    const pill = document.createElement("div");
-                    pill.className = "system-pill" + (beat.highlight ? " highlight" : "");
-                    pill.textContent = beat.text || "";
-                    els.messagesScroll.insertBefore(pill, els.inlineTypingRow);
-                } else if (beat.type === "message") {
-                    const charInfo = episode.characters[beat.sender] || {
-                        name: beat.sender || "Member",
-                        short: (beat.sender || "??").slice(0, 4),
-                        side: "left",
-                        color: "#38bdf8",
-                        badge: "NODE"
-                    };
-                    const row = document.createElement("div");
-                    row.className = "msg-row" + (charInfo.side === "right" ? " right" : "");
-
-                    const avatar = document.createElement("div");
-                    avatar.className = "char-avatar";
-                    avatar.style.background = charInfo.color;
-                    avatar.textContent = charInfo.short;
-
-                    const bubble = document.createElement("div");
-                    bubble.className = "bubble";
-
-                    const head = document.createElement("div");
-                    head.className = "bubble-head";
-
-                    const senderEl = document.createElement("span");
-                    senderEl.className = "sender-name";
-                    senderEl.style.color = charInfo.color;
-                    senderEl.textContent = charInfo.name;
-
-                    const tagEl = document.createElement("span");
-                    tagEl.className = "role-tag";
-                    tagEl.textContent = charInfo.badge || "";
-
-                    head.appendChild(senderEl);
-                    if (charInfo.badge) head.appendChild(tagEl);
-
-                    const textEl = document.createElement("div");
-                    textEl.className = "bubble-text";
-                    textEl.textContent = beat.text || "";
-
-                    bubble.appendChild(head);
-                    bubble.appendChild(textEl);
-
-                    if (beat.card) {
-                        bubble.insertAdjacentHTML("beforeend", buildCardMarkup(beat.card));
-                    }
-
-                    const timeEl = document.createElement("div");
-                    timeEl.className = "bubble-time";
-                    timeEl.textContent = beat.time || "Just now";
-                    bubble.appendChild(timeEl);
-
-                    row.appendChild(avatar);
-                    row.appendChild(bubble);
-                    els.messagesScroll.insertBefore(row, els.inlineTypingRow);
-                }
-
-                els.messagesScroll.scrollTop = els.messagesScroll.scrollHeight;
-            }
-
-            function setTypingIndicator(active, text) {
-                if (active) {
-                    els.typingLabel.textContent = text;
-                    els.inlineTypingRow.classList.add("active");
-                    els.messagesScroll.scrollTop = els.messagesScroll.scrollHeight;
-                } else {
-                    els.inlineTypingRow.classList.remove("active");
-                }
-            }
-
-            function setInputBoxState(mode, text) {
-                activeInputMode = mode;
-                activeTypingText = text;
-                els.inputFieldBox.className = "input-field-box" + (mode === "savage" ? " savage" : mode === "polite" ? " polite" : "");
-                els.inputFieldBox.textContent = text || "Message group chat...";
-                els.sendBtnVisual.textContent = mode === "savage" ? "🗑️" : mode === "polite" ? "➤" : "🎤";
-                els.inputFieldBox.scrollTop = els.inputFieldBox.scrollHeight;
-            }
-
-            function updateProgress() {
-                const total = episode.beats.length || 1;
-                const pct = Math.min(100, Math.round((beatCursor / total) * 100));
-                els.progressFill.style.width = pct + "%";
-                const mins = Math.floor(elapsedSec / 60);
-                const secs = Math.floor(elapsedSec % 60);
-                els.timeReadout.textContent = mins + ":" + String(secs).padStart(2, "0") + " (" + beatCursor + "/" + total + ")";
-            }
-
-            async function waitWhilePaused(token) {
-                while (!isPlaying && token === runToken) {
-                    await sleep(120);
-                }
-                return token === runToken;
-            }
-
-            function setSplashVisualState(phase) {
-                splashPhase = phase;
-                splashPhaseStart = performance.now();
-                els.splashOverlay.classList.remove("entering", "active", "exiting");
-                // Force reflow so keyframe animations restart cleanly on Restart
-                void els.splashOverlay.offsetWidth;
-                if (phase === "entering") {
-                    els.splashOverlay.classList.add("entering");
-                } else if (phase === "active") {
-                    els.splashOverlay.classList.add("active");
-                } else if (phase === "exiting") {
-                    els.splashOverlay.classList.add("exiting");
-                }
-            }
-
-            async function runSplashSequence(token) {
-                if (!splashEnabled || splashDurationMs <= 0) {
-                    setSplashVisualState("off");
-                    return true;
-                }
-
-                // Phase 1: Flashy anamorphic entry slam + glow burst
-                setSplashVisualState("entering");
-                playCinematicIntroSting();
-                await sleep(620);
-                if (token !== runToken) return false;
-
-                // Phase 2: Hold glowing title card with slow cinematic push-in
-                setSplashVisualState("active");
-                const holdMs = Math.max(400, splashDurationMs - 1150);
-                const step = 100;
-                let waited = 0;
-                while (waited < holdMs && token === runToken) {
-                    if (!(await waitWhilePaused(token))) return false;
-                    await sleep(step);
-                    waited += step;
-                }
-                if (token !== runToken) return false;
-
-                // Phase 3: Flash-warp exit into the live group chat
-                setSplashVisualState("exiting");
-                playCinematicExitWhoosh();
-                await sleep(560);
-                if (token !== runToken) return false;
-
-                setSplashVisualState("off");
-                return token === runToken;
-            }
-
-            async function animateTypingIntoInput(token, draft, mode, stepMs) {
-                for (let i = 1; i <= draft.length; i++) {
-                    if (!(await waitWhilePaused(token))) return false;
-                    setInputBoxState(mode, draft.slice(0, i));
-                    if (i % 3 === 0) playTone(mode === "savage" ? 290 : 540, 0.03, "triangle", 0.025);
-                    await sleep(stepMs);
-                }
-                return true;
-            }
-
-            async function animateBackspaceInput(token, draft, stepMs) {
-                for (let i = draft.length; i >= 0; i--) {
-                    if (!(await waitWhilePaused(token))) return false;
-                    setInputBoxState("savage", i > 0 ? draft.slice(0, i) : "");
-                    if (i % 2 === 0) playTone(210, 0.025, "sawtooth", 0.025);
-                    await sleep(stepMs);
-                }
-                return true;
-            }
-
-            async function playSequence(token) {
-                if (episode.beats.length > 0 && beatCursor === 0) {
-                    const first = episode.beats[0];
-                    renderedHistory.push(first);
-                    renderBeatToDom(first);
-                    beatCursor = 1;
-                    updateProgress();
-                }
-
-                if (!(await runSplashSequence(token))) return;
-
-                if (renderedHistory.length === 1 && renderedHistory[0].sfx) {
-                    triggerSfx(renderedHistory[0].sfx, 460);
-                    await sleep(renderedHistory[0].pauseAfterMs || 750);
-                }
-
-                while (beatCursor < episode.beats.length && token === runToken) {
-                    if (!(await waitWhilePaused(token))) return;
-                    const beat = episode.beats[beatCursor];
-                    const charInfo = beat.sender ? (episode.characters[beat.sender] || { name: beat.sender, pitch: 440 }) : null;
-
-                    if (beat.type === "message" && charInfo) {
-                        setTypingIndicator(true, charInfo.name + " is typing");
-                        if (beat.sender === "FSxN" && beat.savageDraft) {
-                            if (!(await animateTypingIntoInput(token, beat.savageDraft, "savage", 24))) return;
-                            await sleep(360);
-                            if (!(await animateBackspaceInput(token, beat.savageDraft, 12))) return;
-                            await sleep(160);
-                            if (!(await animateTypingIntoInput(token, beat.text || "", "polite", 20))) return;
-                        } else {
-                            await sleep(beat.typingMs || 700);
-                        }
-                        if (!(await waitWhilePaused(token))) return;
-                        setTypingIndicator(false, "");
-                        setInputBoxState("idle", "");
-                    } else {
-                        await sleep(320);
-                    }
-
-                    if (token !== runToken) return;
-                    renderedHistory.push(beat);
-                    renderBeatToDom(beat);
-                    beatCursor++;
-                    elapsedSec += 2.4;
-                    updateProgress();
-
-                    if (beat.sfx) {
-                        triggerSfx(beat.sfx, charInfo ? charInfo.pitch : 460);
-                    }
-
-                    await sleep(beat.pauseAfterMs || 950);
-                }
-
-                if (token === runToken) {
-                    setTypingIndicator(false, "");
-                    setInputBoxState("idle", "");
-                    updateProgress();
-                }
-            }
-
-            function resetPlayback(autoStart) {
-                runToken++;
-                const token = runToken;
-                beatCursor = 0;
-                elapsedSec = 0;
-                renderedHistory = [];
-                setSplashVisualState("off");
-                setTypingIndicator(false, "");
-                setInputBoxState("idle", "");
-                Array.from(els.messagesScroll.children).forEach((child) => {
-                    if (child !== els.inlineTypingRow) child.remove();
-                });
-                updateProgress();
-                isPlaying = Boolean(autoStart);
-                els.btnPlay.textContent = isPlaying ? "Pause" : "Play";
-                playSequence(token);
-            }
-
-            async function loadEpisodeFromUrl() {
-                const params = new URLSearchParams(window.location.search);
-                const epPath = params.get("episode") || "episode_01.json";
-                els.epSource.textContent = epPath;
-                try {
-                    const resp = await fetch(epPath, { cache: "no-store" });
-                    if (!resp.ok) throw new Error("HTTP " + resp.status);
-                    const parsed = await resp.json();
-                    if (!parsed || !Array.isArray(parsed.beats)) throw new Error("Invalid episode JSON");
-                    episode = parsed;
-                    els.statusNote.textContent = "Loaded " + epPath + " (" + episode.beats.length + " beats).";
-                } catch (err) {
-                    episode = FALLBACK_EPISODE;
-                    els.statusNote.textContent = "Using built-in fallback episode (" + err.message + "). Serve via local HTTP server to load " + epPath + ".";
-                }
-
-                const epSplash = episode.splash || {};
-                splashEnabled = epSplash.enabled !== false;
-                splashDurationMs = typeof epSplash.durationMs === "number" ? epSplash.durationMs : 2600;
-                if (params.has("splash")) {
-                    const qSplash = Number(params.get("splash"));
-                    if (!Number.isNaN(qSplash)) {
-                        if (qSplash <= 0) {
-                            splashEnabled = false;
-                        } else {
-                            splashEnabled = true;
-                            splashDurationMs = qSplash;
-                        }
-                    }
-                }
-                els.btnSplash.textContent = splashEnabled ? "Splash On" : "Splash Off";
-                els.btnSplash.classList.toggle("active", splashEnabled);
-
-                applyEpisodeHeader();
-                if (typeof episode.defaultSpeed === "number") {
-                    const idx = SPEEDS.indexOf(episode.defaultSpeed);
-                    if (idx >= 0) {
-                        speedIndex = idx;
-                        els.btnSpeed.textContent = getSpeed().toFixed(2).replace(/\.00$/, ".0") + "x";
-                    }
-                }
-                resetPlayback(true);
-            }
-
-            // Pure Canvas .webm exporter (720x1280 with glowing entry/exit splash animations + 15% safe zone)
-            function exportWebmVideo() {
-                if (typeof MediaRecorder === "undefined") {
-                    els.statusNote.textContent = "MediaRecorder not supported in this browser; use Clean UI + screen recording.";
-                    return;
-                }
-                ensureAudio();
-                const canvas = document.createElement("canvas");
-                canvas.width = 720;
-                canvas.height = 1280;
-                const ctx = canvas.getContext("2d");
-
-                const stream = canvas.captureStream(30);
-                if (audioDest && audioDest.stream) {
-                    audioDest.stream.getAudioTracks().forEach((t) => stream.addTrack(t));
-                }
-
-                let recorder;
-                try {
-                    recorder = new MediaRecorder(stream, { mimeType: "video/webm;codecs=vp9,opus" });
-                } catch (_) {
-                    try {
-                        recorder = new MediaRecorder(stream);
-                    } catch (err) {
-                        els.statusNote.textContent = "Could not start WebM recorder: " + err.message;
-                        return;
-                    }
-                }
-
-                const chunks = [];
-                recorder.ondataavailable = (e) => {
-                    if (e.data && e.data.size > 0) chunks.push(e.data);
-                };
-                recorder.onstop = () => {
-                    const blob = new Blob(chunks, { type: "video/webm" });
-                    const url = URL.createObjectURL(blob);
-                    const a = document.createElement("a");
-                    a.href = url;
-                    const params = new URLSearchParams(window.location.search);
-                    const episodeParam = params.get("episode") || "";
-                    const episode_file_name = episodeParam ? episodeParam.replace(".json", ".webm") : "";
-                    a.download = (episode_file_name || "episode.webm");
-                    a.click();
-                    setTimeout(() => URL.revokeObjectURL(url), 3000);
-                    els.statusNote.textContent = "Exported " + a.download + ".";
-                };
-
-                const safeBottomH = Math.round(canvas.height * 0.15);
-                const safeRightW = Math.round(canvas.width * 0.085);
-                const activeH = canvas.height - safeBottomH;
-                const sc = getSplashConfig();
-
-                function drawChatScene() {
-                    ctx.fillStyle = "#0b1220";
-                    ctx.fillRect(0, 0, canvas.width, activeH);
-
-                    ctx.fillStyle = "#0f172a";
-                    ctx.fillRect(0, 0, canvas.width, 118);
-                    ctx.fillStyle = "#ffffff";
-                    ctx.font = "900 24px sans-serif";
-                    ctx.textAlign = "center";
-                    ctx.fillText((episode.headerTitle || "").slice(0, 48), canvas.width / 2, 44);
-
-                    ctx.fillStyle = "#38bdf8";
-                    ctx.font = "800 16px sans-serif";
-                    ctx.fillText(episode.subPill || "", canvas.width / 2, 78);
-
-                    ctx.fillStyle = "#10192b";
-                    ctx.fillRect(0, 118, canvas.width, 54);
-                    ctx.fillStyle = "#f8fafc";
-                    ctx.font = "800 18px sans-serif";
-                    ctx.textAlign = "left";
-                    ctx.fillText((episode.groupName || "") + " • " + (episode.groupStatus || ""), 24, 151);
-
-                    const feedTop = 184;
-                    const inputBarH = 74;
-                    const feedBottom = activeH - inputBarH - 12;
-                    const maxW = canvas.width - safeRightW - 44;
-
-                    let y = feedBottom - 16;
-                    if (els.inlineTypingRow.classList.contains("active")) {
-                        ctx.fillStyle = "#172238";
-                        ctx.fillRect(24, y - 34, 260, 32);
-                        ctx.fillStyle = "#bae6fd";
-                        ctx.font = "700 16px sans-serif";
-                        ctx.fillText(els.typingLabel.textContent + "...", 36, y - 12);
-                        y -= 44;
-                    }
-
-                    for (let i = renderedHistory.length - 1; i >= 0; i--) {
-                        const b = renderedHistory[i];
-                        if (y < feedTop + 20) break;
-                        if (b.type === "system") {
-                            ctx.fillStyle = "rgba(148, 163, 184, 0.2)";
-                            ctx.fillRect(140, y - 30, canvas.width - 280, 28);
-                            ctx.fillStyle = "#e2e8f0";
-                            ctx.font = "700 15px sans-serif";
-                            ctx.textAlign = "center";
-                            ctx.fillText(b.text || "", canvas.width / 2, y - 11);
-                            ctx.textAlign = "left";
-                            y -= 40;
-                        } else if (b.type === "message") {
-                            const info = episode.characters[b.sender] || { name: b.sender, side: "left", color: "#38bdf8" };
-                            const bubbleH = b.card ? 132 : 76;
-                            const x = info.side === "right" ? canvas.width - safeRightW - maxW - 16 : 24;
-                            ctx.fillStyle = info.side === "right" ? "#0c2a46" : "#172238";
-                            ctx.fillRect(x, y - bubbleH, maxW, bubbleH - 8);
-                            ctx.fillStyle = info.color;
-                            ctx.font = "800 15px sans-serif";
-                            ctx.fillText(info.name, x + 14, y - bubbleH + 22);
-                            ctx.fillStyle = "#f8fafc";
-                            ctx.font = "500 16px sans-serif";
-                            ctx.fillText((b.text || "").slice(0, 62), x + 14, y - bubbleH + 46);
-                            if ((b.text || "").length > 62) {
-                                ctx.fillText((b.text || "").slice(62, 124), x + 14, y - bubbleH + 68);
-                            }
-                            y -= (bubbleH + 8);
-                        }
-                    }
-
-                    ctx.fillStyle = "#0f172a";
-                    ctx.fillRect(0, activeH - inputBarH, canvas.width, inputBarH);
-                    ctx.fillStyle = activeInputMode === "savage" ? "#7f1d1d" : activeInputMode === "polite" ? "#0c4a6e" : "#1e293b";
-                    ctx.fillRect(20, activeH - inputBarH + 12, canvas.width - safeRightW - 86, 48);
-                    ctx.fillStyle = activeInputMode === "savage" ? "#fca5a5" : "#e2e8f0";
-                    ctx.font = "700 15px sans-serif";
-                    ctx.fillText((activeTypingText || "Message group chat...").slice(0, 56), 32, activeH - inputBarH + 42);
-                }
-
-                function drawFrame() {
-                    if (splashPhase !== "off") {
-                        // Draw chat underneath during exit so warp reveal shows chat behind flash
-                        if (splashPhase === "exiting") {
-                            drawChatScene();
-                        }
-
-                        const phaseElapsed = (performance.now() - splashPhaseStart) * getSpeed();
-                        const tIn = Math.min(1, phaseElapsed / 600);
-                        const tOut = Math.min(1, phaseElapsed / 540);
-
-                        ctx.save();
-                        const cx = canvas.width / 2;
-                        const cy = activeH * 0.44;
-
-                        let alpha = 1;
-                        let scale = 1;
-                        let flashAlpha = 0;
-
-                        if (splashPhase === "entering") {
-                            alpha = Math.min(1, tIn * 1.4);
-                            scale = 1.38 - 0.38 * (1 - Math.pow(1 - tIn, 3));
-                            flashAlpha = Math.max(0, 0.85 * (1 - tIn));
-                        } else if (splashPhase === "active") {
-                            alpha = 1;
-                            scale = 1 + Math.min(0.05, (phaseElapsed / 2500) * 0.05);
-                        } else if (splashPhase === "exiting") {
-                            alpha = Math.max(0, 1 - Math.pow(tOut, 1.8));
-                            scale = 1.05 + 0.38 * Math.pow(tOut, 2);
-                            flashAlpha = Math.sin(tOut * Math.PI) * 0.9;
-                        }
-
-                        ctx.globalAlpha = alpha;
-                        ctx.translate(cx, cy);
-                        ctx.scale(scale, scale);
-                        ctx.translate(-cx, -cy);
-
-                        const grad = ctx.createRadialGradient(cx, activeH * 0.38, 30, cx, activeH * 0.45, 620);
-                        grad.addColorStop(0, "#0e3463");
-                        grad.addColorStop(0.65, "#060d1f");
-                        grad.addColorStop(1, "#02050c");
-                        ctx.fillStyle = grad;
-                        ctx.fillRect(0, 0, canvas.width, activeH);
-
-                        // Cinema letterbox bars
-                        ctx.fillStyle = "#02040a";
-                        ctx.fillRect(0, 0, canvas.width, 36);
-                        ctx.fillRect(0, activeH - 36, canvas.width, 36);
-
-                        ctx.textAlign = "center";
-                        ctx.shadowColor = "rgba(56, 189, 248, 0.9)";
-                        ctx.shadowBlur = 22;
-
-                        ctx.fillStyle = "#7dd3fc";
-                        ctx.font = "900 17px sans-serif";
-                        ctx.fillText(sc.seriesTag, cx, 110);
-
-                        ctx.fillStyle = "rgba(2, 132, 199, 0.35)";
-                        ctx.fillRect(cx - 115, activeH * 0.34 - 25, 230, 36);
-                        ctx.fillStyle = "#f0f9ff";
-                        ctx.font = "900 19px sans-serif";
-                        ctx.fillText(sc.episodeLabel, cx, activeH * 0.34);
-
-                        ctx.shadowBlur = 32;
-                        ctx.fillStyle = "#ffffff";
-                        ctx.font = "900 44px sans-serif";
-                        ctx.fillText(sc.mainTitle.slice(0, 26), cx, activeH * 0.44);
-
-                        // Glowing anamorphic flare streak during entry & exit
-                        if (splashPhase === "entering" || splashPhase === "exiting") {
-                            const streakGrad = ctx.createLinearGradient(0, 0, canvas.width, 0);
-                            streakGrad.addColorStop(0, "transparent");
-                            streakGrad.addColorStop(0.5, "#e0f2fe");
-                            streakGrad.addColorStop(1, "transparent");
-                            ctx.fillStyle = streakGrad;
-                            ctx.fillRect(0, activeH * 0.44 - 12, canvas.width, 5);
-                        }
-
-                        ctx.fillStyle = "#38bdf8";
-                        ctx.fillRect(cx - 75, activeH * 0.48, 150, 4);
-
-                        ctx.shadowBlur = 10;
-                        ctx.fillStyle = "#e2e8f0";
-                        ctx.font = "700 22px sans-serif";
-                        ctx.fillText(sc.tagline.slice(0, 44), cx, activeH * 0.54);
-
-                        ctx.strokeStyle = "rgba(125, 211, 252, 0.8)";
-                        ctx.lineWidth = 2;
-                        ctx.strokeRect(cx - 180, activeH - 108, 360, 36);
-                        ctx.fillStyle = "#f8fafc";
-                        ctx.font = "900 15px sans-serif";
-                        ctx.fillText(sc.ratingBadge, cx, activeH - 84);
-                        ctx.restore();
-
-                        if (flashAlpha > 0.01) {
-                            ctx.save();
-                            ctx.globalAlpha = flashAlpha;
-                            const burst = ctx.createRadialGradient(cx, cy, 10, cx, cy, 520);
-                            burst.addColorStop(0, "#ffffff");
-                            burst.addColorStop(0.45, "#38bdf8");
-                            burst.addColorStop(1, "transparent");
-                            ctx.fillStyle = burst;
-                            ctx.fillRect(0, 0, canvas.width, activeH);
-                            ctx.restore();
-                        }
-                    } else {
-                        drawChatScene();
-                    }
-
-                    // 15% LinkedIn safe-zone footer at bottom
-                    ctx.fillStyle = "#090d16";
-                    ctx.fillRect(0, activeH, canvas.width, safeBottomH);
-                    ctx.fillStyle = "#64748b";
-                    ctx.font = "700 16px sans-serif";
-                    ctx.textAlign = "left";
-                    ctx.fillText(episode.footerBadge || "15% SAFE ZONE", 24, activeH + 34);
-                }
-
-                resetPlayback(true);
-                recorder.start();
-                els.statusNote.textContent = "Recording 720x1280 .webm (with flashy glow entry/exit)... stops automatically at episode end.";
-                const frameTimer = setInterval(drawFrame, 33);
-
-                const finishWatcher = setInterval(() => {
-                    if (beatCursor >= episode.beats.length) {
-                        clearInterval(finishWatcher);
-                        setTimeout(() => {
-                            clearInterval(frameTimer);
-                            if (recorder.state !== "inactive") recorder.stop();
-                        }, 900);
-                    }
-                }, 250);
-            }
-
-            els.btnPlay.addEventListener("click", () => {
-                ensureAudio();
-                isPlaying = !isPlaying;
-                els.btnPlay.textContent = isPlaying ? "Pause" : "Play";
-            });
-
-            els.btnRestart.addEventListener("click", () => {
-                ensureAudio();
-                resetPlayback(true);
-            });
-
-            els.btnSpeed.addEventListener("click", () => {
-                speedIndex = (speedIndex + 1) % SPEEDS.length;
-                const s = getSpeed();
-                els.btnSpeed.textContent = s.toFixed(2).replace(/\.00$/, ".0") + "x";
-            });
-
-            els.btnSplash.addEventListener("click", () => {
-                splashEnabled = !splashEnabled;
-                els.btnSplash.textContent = splashEnabled ? "Splash On" : "Splash Off";
-                els.btnSplash.classList.toggle("active", splashEnabled);
-            });
-
-            els.btnBgm.addEventListener("click", () => {
-                ensureAudio();
-                bgmEnabled = !bgmEnabled;
-                els.btnBgm.textContent = bgmEnabled ? "BGM On" : "BGM Off";
-                els.btnBgm.classList.toggle("active", bgmEnabled);
-            });
-
-            els.btnSfx.addEventListener("click", () => {
-                ensureAudio();
-                sfxEnabled = !sfxEnabled;
-                els.btnSfx.textContent = sfxEnabled ? "SFX On" : "SFX Off";
-                els.btnSfx.classList.toggle("active", sfxEnabled);
-            });
-
-            els.btnGuides.addEventListener("click", () => {
-                guidesVisible = !guidesVisible;
-                els.safeGuidesOverlay.classList.toggle("visible", guidesVisible);
-                els.btnGuides.classList.toggle("active", guidesVisible);
-            });
-
-            els.btnClean.addEventListener("click", () => {
-                document.body.classList.toggle("clean-ui");
-            });
-
-            els.btnExport.addEventListener("click", exportWebmVideo);
-
-            function boot() {
-                startBgmLoop();
-                loadEpisodeFromUrl();
-            }
-
-            if (document.readyState === "loading") {
-                document.addEventListener("DOMContentLoaded", boot);
+        }
+        return "";
+      }
+
+      function renderBeatToDom(beat) {
+        if (!beat) return;
+        if (beat.type === "system") {
+          const pill = document.createElement("div");
+          pill.className = "system-pill" + (beat.highlight ? " highlight" : "");
+          pill.textContent = beat.text || "";
+          els.messagesScroll.insertBefore(pill, els.inlineTypingRow);
+        } else if (beat.type === "message") {
+          const charInfo = episode.characters[beat.sender] || {
+            name: beat.sender || "Member",
+            short: (beat.sender || "??").slice(0, 4),
+            side: "left",
+            color: "#38bdf8",
+            badge: "NODE"
+          };
+          const row = document.createElement("div");
+          row.className = "msg-row" + (charInfo.side === "right" ? " right" : "");
+
+          const avatar = document.createElement("div");
+          avatar.className = "char-avatar";
+          avatar.style.background = charInfo.color;
+          avatar.textContent = charInfo.short;
+
+          const bubble = document.createElement("div");
+          bubble.className = "bubble";
+
+          const head = document.createElement("div");
+          head.className = "bubble-head";
+
+          const senderEl = document.createElement("span");
+          senderEl.className = "sender-name";
+          senderEl.style.color = charInfo.color;
+          senderEl.textContent = charInfo.name;
+
+          const tagEl = document.createElement("span");
+          tagEl.className = "role-tag";
+          tagEl.textContent = charInfo.badge || "";
+
+          head.appendChild(senderEl);
+          if (charInfo.badge) head.appendChild(tagEl);
+
+          const textEl = document.createElement("div");
+          textEl.className = "bubble-text";
+          textEl.textContent = beat.text || "";
+
+          bubble.appendChild(head);
+          bubble.appendChild(textEl);
+
+          if (beat.card) {
+            bubble.insertAdjacentHTML("beforeend", buildCardMarkup(beat.card));
+          }
+
+          const timeEl = document.createElement("div");
+          timeEl.className = "bubble-time";
+          timeEl.textContent = beat.time || "Just now";
+          bubble.appendChild(timeEl);
+
+          row.appendChild(avatar);
+          row.appendChild(bubble);
+          els.messagesScroll.insertBefore(row, els.inlineTypingRow);
+        }
+
+        els.messagesScroll.scrollTop = els.messagesScroll.scrollHeight;
+      }
+
+      function setTypingIndicator(active, text) {
+        if (active) {
+          els.typingLabel.textContent = text;
+          els.inlineTypingRow.classList.add("active");
+          els.messagesScroll.scrollTop = els.messagesScroll.scrollHeight;
+        } else {
+          els.inlineTypingRow.classList.remove("active");
+        }
+      }
+
+      function setInputBoxState(mode, text) {
+        activeInputMode = mode;
+        activeTypingText = text;
+        els.inputFieldBox.className = "input-field-box" + (mode === "savage" ? " savage" : mode === "polite" ? " polite" : "");
+        els.inputFieldBox.textContent = text || "Message group chat...";
+        els.sendBtnVisual.textContent = mode === "savage" ? "🗑️" : mode === "polite" ? "➤" : "🎤";
+        els.inputFieldBox.scrollTop = els.inputFieldBox.scrollHeight;
+      }
+
+      function updateProgress() {
+        const total = episode.beats.length || 1;
+        const pct = Math.min(100, Math.round((beatCursor / total) * 100));
+        els.progressFill.style.width = pct + "%";
+        const mins = Math.floor(elapsedSec / 60);
+        const secs = Math.floor(elapsedSec % 60);
+        els.timeReadout.textContent = mins + ":" + String(secs).padStart(2, "0") + " (" + beatCursor + "/" + total + ")";
+      }
+
+      async function waitWhilePaused(token) {
+        while (!isPlaying && token === runToken) {
+          await sleep(120);
+        }
+        return token === runToken;
+      }
+
+      function setSplashVisualState(phase) {
+        splashPhase = phase;
+        splashPhaseStart = performance.now();
+        els.splashOverlay.classList.remove("entering", "active", "exiting");
+        // Force reflow so keyframe animations restart cleanly on Restart
+        void els.splashOverlay.offsetWidth;
+        if (phase === "entering") {
+          els.splashOverlay.classList.add("entering");
+        } else if (phase === "active") {
+          els.splashOverlay.classList.add("active");
+        } else if (phase === "exiting") {
+          els.splashOverlay.classList.add("exiting");
+        }
+      }
+
+      async function runSplashSequence(token) {
+        if (!splashEnabled || splashDurationMs <= 0) {
+          setSplashVisualState("off");
+          return true;
+        }
+
+        // Phase 1: Flashy anamorphic entry slam + glow burst
+        setSplashVisualState("entering");
+        playCinematicIntroSting();
+        await sleep(620);
+        if (token !== runToken) return false;
+
+        // Phase 2: Hold glowing title card with slow cinematic push-in
+        setSplashVisualState("active");
+        const holdMs = Math.max(400, splashDurationMs - 1150);
+        const step = 100;
+        let waited = 0;
+        while (waited < holdMs && token === runToken) {
+          if (!(await waitWhilePaused(token))) return false;
+          await sleep(step);
+          waited += step;
+        }
+        if (token !== runToken) return false;
+
+        // Phase 3: Flash-warp exit into the live group chat
+        setSplashVisualState("exiting");
+        playCinematicExitWhoosh();
+        await sleep(560);
+        if (token !== runToken) return false;
+
+        setSplashVisualState("off");
+        return token === runToken;
+      }
+
+      async function animateTypingIntoInput(token, draft, mode, stepMs) {
+        for (let i = 1; i <= draft.length; i++) {
+          if (!(await waitWhilePaused(token))) return false;
+          setInputBoxState(mode, draft.slice(0, i));
+          if (i % 3 === 0) playTone(mode === "savage" ? 290 : 540, 0.03, "triangle", 0.025);
+          await sleep(stepMs);
+        }
+        return true;
+      }
+
+      async function animateBackspaceInput(token, draft, stepMs) {
+        for (let i = draft.length; i >= 0; i--) {
+          if (!(await waitWhilePaused(token))) return false;
+          setInputBoxState("savage", i > 0 ? draft.slice(0, i) : "");
+          if (i % 2 === 0) playTone(210, 0.025, "sawtooth", 0.025);
+          await sleep(stepMs);
+        }
+        return true;
+      }
+
+      async function playSequence(token) {
+        if (episode.beats.length > 0 && beatCursor === 0) {
+          const first = episode.beats[0];
+          renderedHistory.push(first);
+          renderBeatToDom(first);
+          beatCursor = 1;
+          updateProgress();
+        }
+
+        if (!(await runSplashSequence(token))) return;
+
+        if (renderedHistory.length === 1 && renderedHistory[0].sfx) {
+          triggerSfx(renderedHistory[0].sfx, 460);
+          await sleep(renderedHistory[0].pauseAfterMs || 750);
+        }
+
+        while (beatCursor < episode.beats.length && token === runToken) {
+          if (!(await waitWhilePaused(token))) return;
+          const beat = episode.beats[beatCursor];
+          const charInfo = beat.sender ? (episode.characters[beat.sender] || { name: beat.sender, pitch: 440 }) : null;
+
+          if (beat.type === "message" && charInfo) {
+            setTypingIndicator(true, charInfo.name + " is typing");
+            if (beat.sender === "FSxN" && beat.savageDraft) {
+              if (!(await animateTypingIntoInput(token, beat.savageDraft, "savage", 24))) return;
+              await sleep(360);
+              if (!(await animateBackspaceInput(token, beat.savageDraft, 12))) return;
+              await sleep(160);
+              if (!(await animateTypingIntoInput(token, beat.text || "", "polite", 20))) return;
             } else {
-                boot();
+              await sleep(beat.typingMs || 700);
             }
-        })();
-    </script>
-</body>
+            if (!(await waitWhilePaused(token))) return;
+            setTypingIndicator(false, "");
+            setInputBoxState("idle", "");
+          } else {
+            await sleep(320);
+          }
 
+          if (token !== runToken) return;
+          renderedHistory.push(beat);
+          renderBeatToDom(beat);
+          beatCursor++;
+          elapsedSec += 2.4;
+          updateProgress();
+
+          if (beat.sfx) {
+            triggerSfx(beat.sfx, charInfo ? charInfo.pitch : 460);
+          }
+
+          await sleep(beat.pauseAfterMs || 950);
+        }
+
+        if (token === runToken) {
+          setTypingIndicator(false, "");
+          setInputBoxState("idle", "");
+          updateProgress();
+        }
+      }
+
+      function resetPlayback(autoStart) {
+        runToken++;
+        const token = runToken;
+        beatCursor = 0;
+        elapsedSec = 0;
+        renderedHistory = [];
+        setSplashVisualState("off");
+        setTypingIndicator(false, "");
+        setInputBoxState("idle", "");
+        Array.from(els.messagesScroll.children).forEach((child) => {
+          if (child !== els.inlineTypingRow) child.remove();
+        });
+        updateProgress();
+        isPlaying = Boolean(autoStart);
+        els.btnPlay.textContent = isPlaying ? "Pause" : "Play";
+        playSequence(token);
+      }
+
+      async function loadEpisodeFromUrl() {
+        const params = new URLSearchParams(window.location.search);
+        const epPath = params.get("episode") || "episode_01.json";
+        els.epSource.textContent = epPath;
+        try {
+          const resp = await fetch(epPath, { cache: "no-store" });
+          if (!resp.ok) throw new Error("HTTP " + resp.status);
+          const parsed = await resp.json();
+          if (!parsed || !Array.isArray(parsed.beats)) throw new Error("Invalid episode JSON");
+          episode = parsed;
+          els.statusNote.textContent = "Loaded " + epPath + " (" + episode.beats.length + " beats).";
+        } catch (err) {
+          episode = FALLBACK_EPISODE;
+          els.statusNote.textContent = "Using built-in fallback episode (" + err.message + "). Serve via local HTTP server to load " + epPath + ".";
+        }
+
+        const epSplash = episode.splash || {};
+        splashEnabled = epSplash.enabled !== false;
+        splashDurationMs = typeof epSplash.durationMs === "number" ? epSplash.durationMs : 2600;
+        if (params.has("splash")) {
+          const qSplash = Number(params.get("splash"));
+          if (!Number.isNaN(qSplash)) {
+            if (qSplash <= 0) {
+              splashEnabled = false;
+            } else {
+              splashEnabled = true;
+              splashDurationMs = qSplash;
+            }
+          }
+        }
+        els.btnSplash.textContent = splashEnabled ? "Splash On" : "Splash Off";
+        els.btnSplash.classList.toggle("active", splashEnabled);
+
+        applyEpisodeHeader();
+        if (typeof episode.defaultSpeed === "number") {
+          const idx = SPEEDS.indexOf(episode.defaultSpeed);
+          if (idx >= 0) {
+            speedIndex = idx;
+            els.btnSpeed.textContent = getSpeed().toFixed(2).replace(/\.00$/, ".0") + "x";
+          }
+        }
+        resetPlayback(true);
+      }
+
+      // Pure Canvas .webm exporter (720x1280 matching DOM UI layout + glowing splash + 15% safe zone)
+      function exportWebmVideo() {
+        if (typeof MediaRecorder === "undefined") {
+          els.statusNote.textContent = "MediaRecorder not supported in this browser; use Clean UI + screen recording.";
+          return;
+        }
+        ensureAudio();
+        const canvas = document.createElement("canvas");
+        canvas.width = 720;
+        canvas.height = 1280;
+        const ctx = canvas.getContext("2d");
+
+        const stream = canvas.captureStream(30);
+        if (audioDest && audioDest.stream) {
+          audioDest.stream.getAudioTracks().forEach((t) => stream.addTrack(t));
+        }
+
+        let recorder;
+        try {
+          recorder = new MediaRecorder(stream, { mimeType: "video/webm;codecs=vp9,opus" });
+        } catch (_) {
+          try {
+            recorder = new MediaRecorder(stream);
+          } catch (err) {
+            els.statusNote.textContent = "Could not start WebM recorder: " + err.message;
+            return;
+          }
+        }
+
+        const chunks = [];
+        let frameTimer = null;
+        let finishWatcher = null;
+
+        function setRecordingUi(active, noteText) {
+          if (els.recLiveBadge) {
+            els.recLiveBadge.classList.toggle("active", Boolean(active));
+          }
+          if (els.btnExport) {
+            els.btnExport.textContent = active ? "⏹ Recording .WebM..." : "Export .WebM Video";
+            els.btnExport.classList.toggle("active", Boolean(active));
+          }
+          if (noteText && els.statusNote) {
+            els.statusNote.textContent = noteText;
+          }
+        }
+
+        recorder.ondataavailable = (e) => {
+          if (e.data && e.data.size > 0) chunks.push(e.data);
+        };
+        recorder.onstop = () => {
+          if (frameTimer) clearInterval(frameTimer);
+          if (finishWatcher) clearInterval(finishWatcher);
+          setRecordingUi(false, null);
+          const blob = new Blob(chunks, { type: "video/webm" });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url;
+          const params = new URLSearchParams(window.location.search);
+          const episodeParam = params.get("episode") || "";
+          const episode_file_name = episodeParam ? episodeParam.replace(".json", ".webm") : "";
+          a.download = (episode_file_name || "episode.webm");
+          a.click();
+          setTimeout(() => URL.revokeObjectURL(url), 3000);
+          els.statusNote.textContent = "Recording finished — exported " + a.download + ".";
+        };
+
+        const safeBottomH = Math.round(canvas.height * 0.15);
+        const safeRightW = Math.round(canvas.width * 0.085);
+        const activeH = canvas.height - safeBottomH;
+        const sc = getSplashConfig();
+
+        function wrapLines(text, maxWidth, fontSpec) {
+          ctx.save();
+          ctx.font = fontSpec;
+          const words = String(text || "").split(/\s+/).filter(Boolean);
+          const lines = [];
+          let line = "";
+          for (let i = 0; i < words.length; i++) {
+            const candidate = line ? line + " " + words[i] : words[i];
+            if (ctx.measureText(candidate).width <= maxWidth) {
+              line = candidate;
+            } else {
+              if (line) lines.push(line);
+              line = words[i];
+            }
+          }
+          if (line) lines.push(line);
+          ctx.restore();
+          return lines.length ? lines : [""];
+        }
+
+        function drawRoundRect(x, y, w, h, r) {
+          const radius = Math.min(r, w / 2, h / 2);
+          ctx.beginPath();
+          ctx.moveTo(x + radius, y);
+          ctx.arcTo(x + w, y, x + w, y + h, radius);
+          ctx.arcTo(x + w, y + h, x, y + h, radius);
+          ctx.arcTo(x, y + h, x, y, radius);
+          ctx.arcTo(x, y, x + w, y, radius);
+          ctx.closePath();
+        }
+
+        function measureCardHeight(cardType) {
+          if (cardType === "efficiency") return 138;
+          if (cardType === "multiprotocol") return 112;
+          return 0;
+        }
+
+        function drawCardInsideBubble(cardType, x, y, w) {
+          ctx.save();
+          if (cardType === "efficiency") {
+            drawRoundRect(x, y, w, 130, 12);
+            ctx.fillStyle = "#081220";
+            ctx.fill();
+            ctx.strokeStyle = "rgba(56, 189, 248, 0.35)";
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+
+            ctx.fillStyle = "#7dd3fc";
+            ctx.font = "800 15px sans-serif";
+            ctx.fillText("📊 Storage Footprint Reality Check", x + 12, y + 22);
+
+            ctx.fillStyle = "#cbd5e1";
+            ctx.font = "600 13px sans-serif";
+            ctx.fillText("Actual Physical Footprint (1x)", x + 12, y + 42);
+            drawRoundRect(x + 12, y + 48, w - 24, 10, 5);
+            ctx.fillStyle = "rgba(255,255,255,0.12)";
+            ctx.fill();
+            drawRoundRect(x + 12, y + 48, Math.round((w - 24) * 0.14), 10, 5);
+            ctx.fillStyle = "#22c55e";
+            ctx.fill();
+
+            ctx.fillStyle = "#cbd5e1";
+            ctx.fillText("10x Logical Dataset + FlexClone + Dedup + Compression", x + 12, y + 76);
+            drawRoundRect(x + 12, y + 82, w - 24, 10, 5);
+            ctx.fillStyle = "rgba(255,255,255,0.12)";
+            ctx.fill();
+            drawRoundRect(x + 12, y + 82, w - 24, 10, 5);
+            ctx.fillStyle = "#f97316";
+            ctx.fill();
+
+            ctx.fillStyle = "#34d399";
+            ctx.font = "700 13.5px sans-serif";
+            ctx.fillText("Less capacity billed • Faster clones", x + 12, y + 114);
+          } else if (cardType === "multiprotocol") {
+            drawRoundRect(x, y, w, 104, 12);
+            ctx.fillStyle = "#081220";
+            ctx.fill();
+            ctx.strokeStyle = "rgba(56, 189, 248, 0.35)";
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+
+            ctx.fillStyle = "#7dd3fc";
+            ctx.font = "800 15px sans-serif";
+            ctx.fillText("⚡ True Multiprotocol • Single Live Dataset", x + 12, y + 22);
+
+            const chipW = Math.floor((w - 40) / 3);
+            ["NFS", "SMB", "S3 API"].forEach((label, idx) => {
+              const cx = x + 12 + idx * (chipW + 8);
+              drawRoundRect(cx, y + 34, chipW, 30, 8);
+              ctx.fillStyle = "rgba(2, 132, 199, 0.28)";
+              ctx.fill();
+              ctx.strokeStyle = "rgba(56, 189, 248, 0.5)";
+              ctx.stroke();
+              ctx.fillStyle = "#e0f2fe";
+              ctx.font = "800 14px sans-serif";
+              ctx.textAlign = "center";
+              ctx.fillText(label, cx + chipW / 2, y + 54);
+            });
+            ctx.textAlign = "left";
+
+            ctx.fillStyle = "#34d399";
+            ctx.font = "700 13.5px sans-serif";
+            ctx.fillText("Same data • Zero ETL copy drama for AI/ML & analytics", x + 12, y + 88);
+          }
+          ctx.restore();
+        }
+
+        function drawChatScene() {
+          // Chat active area background
+          ctx.fillStyle = "#0b1220";
+          ctx.fillRect(0, 0, canvas.width, activeH);
+
+          // 1. Meme header (centered title + subpill)
+          const headerGrad = ctx.createLinearGradient(0, 0, 0, 124);
+          headerGrad.addColorStop(0, "#0f172a");
+          headerGrad.addColorStop(1, "#162038");
+          ctx.fillStyle = headerGrad;
+          ctx.fillRect(0, 0, canvas.width, 124);
+
+          ctx.textAlign = "center";
+          ctx.fillStyle = "#ffffff";
+          ctx.font = "900 24px sans-serif";
+          const titleLines = wrapLines(episode.headerTitle || "AWS STORAGE GROUP CHAT", canvas.width - 48, "900 24px sans-serif");
+          ctx.fillText(titleLines[0] || "", canvas.width / 2, 42);
+
+          const pillText = episode.subPill || "LIVE GROUP CHAT";
+          ctx.font = "800 15px sans-serif";
+          const pillW = Math.min(canvas.width - 60, ctx.measureText(pillText).width + 32);
+          drawRoundRect((canvas.width - pillW) / 2, 58, pillW, 32, 16);
+          ctx.fillStyle = "rgba(56, 189, 248, 0.16)";
+          ctx.fill();
+          ctx.strokeStyle = "rgba(56, 189, 248, 0.45)";
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+          ctx.fillStyle = "#7dd3fc";
+          ctx.fillText(pillText, canvas.width / 2, 79);
+
+          ctx.strokeStyle = "rgba(255, 255, 255, 0.08)";
+          ctx.beginPath();
+          ctx.moveTo(0, 124);
+          ctx.lineTo(canvas.width, 124);
+          ctx.stroke();
+
+          // 2. Group bar (avatar + group name + status)
+          const groupBarTop = 124;
+          const groupBarH = 68;
+          ctx.fillStyle = "#10192b";
+          ctx.fillRect(0, groupBarTop, canvas.width, groupBarH);
+
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(46, groupBarTop + groupBarH / 2, 22, 0, Math.PI * 2);
+          const gGrad = ctx.createLinearGradient(24, groupBarTop + 12, 68, groupBarTop + 56);
+          gGrad.addColorStop(0, "#0284c7");
+          gGrad.addColorStop(1, "#22d3ee");
+          ctx.fillStyle = gGrad;
+          ctx.fill();
+          ctx.fillStyle = "#ffffff";
+          ctx.font = "900 13px sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText("AWS", 46, groupBarTop + groupBarH / 2 + 5);
+          ctx.restore();
+
+          ctx.textAlign = "left";
+          ctx.fillStyle = "#f8fafc";
+          ctx.font = "800 18px sans-serif";
+          ctx.fillText(episode.groupName || "GROUP CHAT", 80, groupBarTop + 28);
+          ctx.fillStyle = "#34d399";
+          ctx.font = "600 14px sans-serif";
+          ctx.fillText(episode.groupStatus || "Online", 80, groupBarTop + 50);
+
+          // 3. Messages scroll feed (respecting right safe zone)
+          const feedTop = groupBarTop + groupBarH + 10;
+          const inputBarH = 84;
+          const feedBottom = activeH - inputBarH - 8;
+          const rightEdge = canvas.width - safeRightW - 14;
+          const leftEdge = 16;
+          const avatarR = 20;
+          const maxBubbleW = Math.min(540, rightEdge - leftEdge - avatarR * 2 - 22);
+
+          // Pre-calculate layouts from bottom up so newest messages sit at bottom like UI
+          const layoutItems = [];
+          if (els.inlineTypingRow.classList.contains("active")) {
+            layoutItems.push({ kind: "typing", h: 42 });
+          }
+
+          for (let i = renderedHistory.length - 1; i >= 0; i--) {
+            const b = renderedHistory[i];
+            if (b.type === "system") {
+              const sysLines = wrapLines(b.text || "", canvas.width - safeRightW - 120, "700 15px sans-serif");
+              layoutItems.push({ kind: "system", beat: b, lines: sysLines, h: sysLines.length * 20 + 18 });
+            } else if (b.type === "message") {
+              const info = episode.characters[b.sender] || {
+                name: b.sender,
+                short: String(b.sender || "??").slice(0, 4),
+                badge: "NODE",
+                side: "left",
+                color: "#38bdf8"
+              };
+              const bodyLines = wrapLines(b.text || "", maxBubbleW - 28, "500 16px sans-serif");
+              const cardH = b.card ? measureCardHeight(b.card) + 8 : 0;
+              const bubbleH = 30 + bodyLines.length * 22 + 20 + cardH;
+              layoutItems.push({
+                kind: "message",
+                beat: b,
+                info: info,
+                lines: bodyLines,
+                bubbleH: bubbleH,
+                cardH: cardH,
+                h: bubbleH + 12
+              });
+            }
+          }
+
+          // Clip feed region so items never spill into header or input bar
+          ctx.save();
+          ctx.beginPath();
+          ctx.rect(0, feedTop, canvas.width, Math.max(20, feedBottom - feedTop));
+          ctx.clip();
+
+          let cursorY = feedBottom - 8;
+          for (let idx = 0; idx < layoutItems.length; idx++) {
+            const item = layoutItems[idx];
+            const topY = cursorY - item.h;
+            if (topY + item.h < feedTop) break;
+
+            if (item.kind === "typing") {
+              drawRoundRect(leftEdge, cursorY - 36, 290, 34, 17);
+              ctx.fillStyle = "#172238";
+              ctx.fill();
+              ctx.strokeStyle = "rgba(56, 189, 248, 0.35)";
+              ctx.stroke();
+              ctx.fillStyle = "#bae6fd";
+              ctx.font = "700 15px sans-serif";
+              ctx.textAlign = "left";
+              ctx.fillText((els.typingLabel.textContent || "Typing") + " •••", leftEdge + 14, cursorY - 14);
+            } else if (item.kind === "system") {
+              const pillW = Math.min(canvas.width - safeRightW - 60, Math.max(220, ctx.measureText(item.lines[0] || "").width + 44));
+              const pillX = (canvas.width - safeRightW) / 2 - pillW / 2;
+              drawRoundRect(pillX, cursorY - item.h + 4, pillW, item.h - 8, 15);
+              ctx.fillStyle = item.beat.highlight ? "rgba(2, 132, 199, 0.28)" : "rgba(148, 163, 184, 0.16)";
+              ctx.fill();
+              ctx.strokeStyle = item.beat.highlight ? "rgba(34, 211, 238, 0.65)" : "rgba(148, 163, 184, 0.28)";
+              ctx.stroke();
+
+              ctx.fillStyle = item.beat.highlight ? "#67e8f9" : "#cbd5e1";
+              ctx.font = "700 15px sans-serif";
+              ctx.textAlign = "center";
+              item.lines.forEach((ln, lIdx) => {
+                ctx.fillText(ln, (canvas.width - safeRightW) / 2, cursorY - item.h + 24 + lIdx * 20);
+              });
+              ctx.textAlign = "left";
+            } else if (item.kind === "message") {
+              const isRight = item.info.side === "right";
+              const bTop = cursorY - item.bubbleH;
+              const avX = isRight ? rightEdge - avatarR : leftEdge + avatarR;
+              const avY = bTop + item.bubbleH - avatarR - 4;
+              const bX = isRight ? rightEdge - avatarR * 2 - 12 - maxBubbleW : leftEdge + avatarR * 2 + 12;
+
+              // Character avatar circle
+              ctx.beginPath();
+              ctx.arc(avX, avY, avatarR, 0, Math.PI * 2);
+              ctx.fillStyle = item.info.color || "#38bdf8";
+              ctx.fill();
+              ctx.fillStyle = "#ffffff";
+              ctx.font = "900 11px sans-serif";
+              ctx.textAlign = "center";
+              ctx.fillText(String(item.info.short || "").slice(0, 4), avX, avY + 4);
+              ctx.textAlign = "left";
+
+              // Bubble box
+              drawRoundRect(bX, bTop, maxBubbleW, item.bubbleH, 16);
+              ctx.fillStyle = isRight ? "#0c2a46" : "#172238";
+              ctx.fill();
+              ctx.strokeStyle = isRight ? "rgba(34, 211, 238, 0.35)" : "rgba(255, 255, 255, 0.08)";
+              ctx.stroke();
+
+              // Sender name + badge
+              ctx.fillStyle = item.info.color || "#38bdf8";
+              ctx.font = "800 15px sans-serif";
+              ctx.fillText(item.info.name || item.beat.sender, bX + 14, bTop + 22);
+
+              if (item.info.badge) {
+                const badgeStr = String(item.info.badge);
+                const badgeW = ctx.measureText(badgeStr).width + 14;
+                drawRoundRect(bX + maxBubbleW - badgeW - 12, bTop + 8, badgeW, 20, 6);
+                ctx.fillStyle = "rgba(255, 255, 255, 0.1)";
+                ctx.fill();
+                ctx.fillStyle = "#e2e8f0";
+                ctx.font = "800 11px sans-serif";
+                ctx.fillText(badgeStr, bX + maxBubbleW - badgeW - 5, bTop + 22);
+              }
+
+              // Message lines
+              ctx.fillStyle = "#f1f5f9";
+              ctx.font = "500 16px sans-serif";
+              item.lines.forEach((ln, lIdx) => {
+                ctx.fillText(ln, bX + 14, bTop + 46 + lIdx * 22);
+              });
+
+              const afterTextY = bTop + 42 + item.lines.length * 22;
+              if (item.beat.card) {
+                drawCardInsideBubble(item.beat.card, bX + 12, afterTextY + 4, maxBubbleW - 24);
+              }
+
+              // Timestamp
+              ctx.fillStyle = "#94a3b8";
+              ctx.font = "600 12px sans-serif";
+              ctx.textAlign = "right";
+              ctx.fillText(item.beat.time || "Just now", bX + maxBubbleW - 14, bTop + item.bubbleH - 8);
+              ctx.textAlign = "left";
+            }
+
+            cursorY -= item.h;
+          }
+          ctx.restore();
+
+          // 4. Input bar above safe footer
+          const inputTop = activeH - inputBarH;
+          ctx.fillStyle = "#0f172a";
+          ctx.fillRect(0, inputTop, canvas.width, inputBarH);
+          ctx.strokeStyle = "rgba(255, 255, 255, 0.08)";
+          ctx.beginPath();
+          ctx.moveTo(0, inputTop);
+          ctx.lineTo(canvas.width, inputTop);
+          ctx.stroke();
+
+          const boxW = canvas.width - safeRightW - 92;
+          drawRoundRect(16, inputTop + 14, boxW, 54, 22);
+          ctx.fillStyle = activeInputMode === "savage" ? "rgba(127, 29, 29, 0.55)" : activeInputMode === "polite" ? "rgba(12, 74, 110, 0.55)" : "#1e293b";
+          ctx.fill();
+          ctx.strokeStyle = activeInputMode === "savage" ? "#ef4444" : activeInputMode === "polite" ? "#22d3ee" : "rgba(255, 255, 255, 0.12)";
+          ctx.stroke();
+
+          ctx.fillStyle = activeInputMode === "savage" ? "#fca5a5" : activeInputMode === "polite" ? "#e0f2fe" : "#94a3b8";
+          ctx.font = "700 15px sans-serif";
+          const inputLines = wrapLines(activeTypingText || "Message group chat...", boxW - 24, "700 15px sans-serif");
+          ctx.fillText(inputLines[inputLines.length - 1] || "Message group chat...", 28, inputTop + 47);
+
+          const btnCx = 16 + boxW + 34;
+          const btnCy = inputTop + 41;
+          ctx.beginPath();
+          ctx.arc(btnCx, btnCy, 24, 0, Math.PI * 2);
+          ctx.fillStyle = "#0284c7";
+          ctx.fill();
+          ctx.fillStyle = "#ffffff";
+          ctx.font = "900 18px sans-serif";
+          ctx.textAlign = "center";
+          const btnGlyph = activeInputMode === "savage" ? "🗑" : activeInputMode === "polite" ? "➤" : "🎤";
+          ctx.fillText(btnGlyph, btnCx, btnCy + 6);
+          ctx.textAlign = "left";
+        }
+
+        function drawFrame() {
+          if (splashPhase !== "off") {
+            if (splashPhase === "exiting") {
+              drawChatScene();
+            }
+
+            const phaseElapsed = (performance.now() - splashPhaseStart) * getSpeed();
+            const tIn = Math.min(1, phaseElapsed / 600);
+            const tOut = Math.min(1, phaseElapsed / 540);
+
+            ctx.save();
+            const cx = canvas.width / 2;
+            const cy = activeH * 0.44;
+
+            let alpha = 1;
+            let scale = 1;
+            let flashAlpha = 0;
+
+            if (splashPhase === "entering") {
+              alpha = Math.min(1, tIn * 1.4);
+              scale = 1.38 - 0.38 * (1 - Math.pow(1 - tIn, 3));
+              flashAlpha = Math.max(0, 0.85 * (1 - tIn));
+            } else if (splashPhase === "active") {
+              alpha = 1;
+              scale = 1 + Math.min(0.05, (phaseElapsed / 2500) * 0.05);
+            } else if (splashPhase === "exiting") {
+              alpha = Math.max(0, 1 - Math.pow(tOut, 1.8));
+              scale = 1.05 + 0.38 * Math.pow(tOut, 2);
+              flashAlpha = Math.sin(tOut * Math.PI) * 0.9;
+            }
+
+            ctx.globalAlpha = alpha;
+            ctx.translate(cx, cy);
+            ctx.scale(scale, scale);
+            ctx.translate(-cx, -cy);
+
+            const grad = ctx.createRadialGradient(cx, activeH * 0.38, 30, cx, activeH * 0.45, 620);
+            grad.addColorStop(0, "#0e3463");
+            grad.addColorStop(0.65, "#060d1f");
+            grad.addColorStop(1, "#02050c");
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, canvas.width, activeH);
+
+            ctx.fillStyle = "#02040a";
+            ctx.fillRect(0, 0, canvas.width, 36);
+            ctx.fillRect(0, activeH - 36, canvas.width, 36);
+
+            ctx.textAlign = "center";
+            ctx.shadowColor = "rgba(56, 189, 248, 0.9)";
+            ctx.shadowBlur = 22;
+
+            ctx.fillStyle = "#7dd3fc";
+            ctx.font = "900 17px sans-serif";
+            ctx.fillText(sc.seriesTag, cx, 110);
+
+            ctx.fillStyle = "rgba(2, 132, 199, 0.35)";
+            ctx.fillRect(cx - 115, activeH * 0.34 - 25, 230, 36);
+            ctx.fillStyle = "#f0f9ff";
+            ctx.font = "900 19px sans-serif";
+            ctx.fillText(sc.episodeLabel, cx, activeH * 0.34);
+
+            ctx.shadowBlur = 32;
+            ctx.fillStyle = "#ffffff";
+            ctx.font = "900 42px sans-serif";
+            const sTitleLines = wrapLines(sc.mainTitle || "", canvas.width - 90, "900 42px sans-serif");
+            sTitleLines.slice(0, 2).forEach((ln, lIdx) => {
+              ctx.fillText(ln, cx, activeH * 0.43 + lIdx * 48);
+            });
+
+            if (splashPhase === "entering" || splashPhase === "exiting") {
+              const streakGrad = ctx.createLinearGradient(0, 0, canvas.width, 0);
+              streakGrad.addColorStop(0, "transparent");
+              streakGrad.addColorStop(0.5, "#e0f2fe");
+              streakGrad.addColorStop(1, "transparent");
+              ctx.fillStyle = streakGrad;
+              ctx.fillRect(0, activeH * 0.44 - 12, canvas.width, 5);
+            }
+
+            ctx.fillStyle = "#38bdf8";
+            ctx.fillRect(cx - 75, activeH * 0.52, 150, 4);
+
+            ctx.shadowBlur = 10;
+            ctx.fillStyle = "#e2e8f0";
+            ctx.font = "700 21px sans-serif";
+            const tagLines = wrapLines(sc.tagline || "", canvas.width - 110, "700 21px sans-serif");
+            tagLines.slice(0, 2).forEach((ln, lIdx) => {
+              ctx.fillText(ln, cx, activeH * 0.57 + lIdx * 28);
+            });
+
+            ctx.strokeStyle = "rgba(125, 211, 252, 0.8)";
+            ctx.lineWidth = 2;
+            ctx.strokeRect(cx - 180, activeH - 108, 360, 36);
+            ctx.fillStyle = "#f8fafc";
+            ctx.font = "900 15px sans-serif";
+            ctx.fillText(sc.ratingBadge, cx, activeH - 84);
+            ctx.restore();
+
+            if (flashAlpha > 0.01) {
+              ctx.save();
+              ctx.globalAlpha = flashAlpha;
+              const burst = ctx.createRadialGradient(cx, cy, 10, cx, cy, 520);
+              burst.addColorStop(0, "#ffffff");
+              burst.addColorStop(0.45, "#38bdf8");
+              burst.addColorStop(1, "transparent");
+              ctx.fillStyle = burst;
+              ctx.fillRect(0, 0, canvas.width, activeH);
+              ctx.restore();
+            }
+          } else {
+            drawChatScene();
+          }
+
+          // 15% LinkedIn safe-zone footer at bottom
+          ctx.fillStyle = "#090d16";
+          ctx.fillRect(0, activeH, canvas.width, safeBottomH);
+          ctx.fillStyle = "#64748b";
+          ctx.font = "700 16px sans-serif";
+          ctx.textAlign = "left";
+          ctx.fillText(episode.footerBadge || "15% SAFE ZONE", 24, activeH + 34);
+        }
+
+        resetPlayback(true);
+        recorder.start();
+        setRecordingUi(true, "🔴 Recording started — capturing 720x1280 .webm from the beginning...");
+        frameTimer = setInterval(drawFrame, 33);
+
+        finishWatcher = setInterval(() => {
+          if (beatCursor >= episode.beats.length) {
+            clearInterval(finishWatcher);
+            setTimeout(() => {
+              clearInterval(frameTimer);
+              if (recorder.state !== "inactive") recorder.stop();
+            }, 900);
+          }
+        }, 250);
+      }
+
+      els.btnPlay.addEventListener("click", () => {
+        ensureAudio();
+        isPlaying = !isPlaying;
+        els.btnPlay.textContent = isPlaying ? "Pause" : "Play";
+      });
+
+      els.btnRestart.addEventListener("click", () => {
+        ensureAudio();
+        resetPlayback(true);
+      });
+
+      els.btnSpeed.addEventListener("click", () => {
+        speedIndex = (speedIndex + 1) % SPEEDS.length;
+        const s = getSpeed();
+        els.btnSpeed.textContent = s.toFixed(2).replace(/\.00$/, ".0") + "x";
+      });
+
+      els.btnSplash.addEventListener("click", () => {
+        splashEnabled = !splashEnabled;
+        els.btnSplash.textContent = splashEnabled ? "Splash On" : "Splash Off";
+        els.btnSplash.classList.toggle("active", splashEnabled);
+      });
+
+      els.btnBgm.addEventListener("click", () => {
+        ensureAudio();
+        bgmEnabled = !bgmEnabled;
+        els.btnBgm.textContent = bgmEnabled ? "BGM On" : "BGM Off";
+        els.btnBgm.classList.toggle("active", bgmEnabled);
+      });
+
+      els.btnSfx.addEventListener("click", () => {
+        ensureAudio();
+        sfxEnabled = !sfxEnabled;
+        els.btnSfx.textContent = sfxEnabled ? "SFX On" : "SFX Off";
+        els.btnSfx.classList.toggle("active", sfxEnabled);
+      });
+
+      els.btnGuides.addEventListener("click", () => {
+        guidesVisible = !guidesVisible;
+        els.safeGuidesOverlay.classList.toggle("visible", guidesVisible);
+        els.btnGuides.classList.toggle("active", guidesVisible);
+      });
+
+      els.btnClean.addEventListener("click", () => {
+        document.body.classList.toggle("clean-ui");
+      });
+
+      els.btnExport.addEventListener("click", exportWebmVideo);
+
+      function boot() {
+        startBgmLoop();
+        loadEpisodeFromUrl();
+      }
+
+      if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", boot);
+      } else {
+        boot();
+      }
+    })();
+  </script>
+</body>
 </html>
