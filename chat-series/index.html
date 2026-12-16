@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AWS Storage Chronicles — Episode Index</title>
+  <style>
+    :root {
+      --bg-outer: #070b14;
+      --panel-bg: #111827;
+      --panel-border: rgba(255, 255, 255, 0.1);
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --accent: #38bdf8;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      min-height: 100dvh;
+      background: radial-gradient(circle at top, #131c31 0%, var(--bg-outer) 70%);
+      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 28px 16px 48px;
+      gap: 24px;
+    }
+
+    .header-container {
+      width: 100%;
+      max-width: 1080px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 10px;
+    }
+
+    .series-badge {
+      padding: 4px 14px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.16);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      color: #7dd3fc;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+    }
+
+    .main-heading {
+      font-size: 32px;
+      font-weight: 900;
+      letter-spacing: 0.4px;
+      background: linear-gradient(180deg, #ffffff 15%, #bae6fd 70%, #38bdf8 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .sub-heading {
+      font-size: 14px;
+      color: var(--text-muted);
+      max-width: 580px;
+      line-height: 1.45;
+    }
+
+    .toolbar {
+      width: 100%;
+      max-width: 1080px;
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 14px;
+      padding: 12px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 12.5px;
+    }
+
+    .status-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--text-muted);
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #22c55e;
+      box-shadow: 0 0 8px #22c55e;
+    }
+
+    .toolbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    button, .file-upload-label {
+      background: #1e293b;
+      color: #f8fafc;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 9px;
+      padding: 7px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.15s ease, transform 0.1s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    button:hover, .file-upload-label:hover {
+      background: #273549;
+    }
+
+    button:active, .file-upload-label:active {
+      transform: scale(0.98);
+    }
+
+    input[type="file"] {
+      display: none;
+    }
+
+    .episodes-grid {
+      width: 100%;
+      max-width: 1080px;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+      gap: 22px;
+    }
+
+    .episode-card {
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 20px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      text-decoration: none;
+      color: inherit;
+      transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.22s ease, border-color 0.22s ease;
+      box-shadow: 0 14px 35px rgba(0, 0, 0, 0.45);
+    }
+
+    .episode-card:hover {
+      transform: translateY(-6px);
+      border-color: rgba(56, 189, 248, 0.6);
+      box-shadow: 0 22px 45px rgba(2, 132, 199, 0.25), 0 0 0 1px rgba(56, 189, 248, 0.4);
+    }
+
+    /* 9:16 Splash Screen Thumbnail Preview */
+    .splash-thumb {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 9 / 14;
+      background: radial-gradient(circle at 50% 38%, #0e3463 0%, #060d1f 62%, #02050c 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 18px 16px;
+      text-align: center;
+      overflow: hidden;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .splash-thumb::before,
+    .splash-thumb::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      height: 14px;
+      background: #02040a;
+      z-index: 2;
+    }
+
+    .splash-thumb::before {
+      top: 0;
+      border-bottom: 1px solid rgba(56, 189, 248, 0.25);
+    }
+
+    .splash-thumb::after {
+      bottom: 0;
+      border-top: 1px solid rgba(56, 189, 248, 0.25);
+    }
+
+    .thumb-aura {
+      position: absolute;
+      width: 220px;
+      height: 220px;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background: conic-gradient(
+        from 45deg,
+        rgba(34, 211, 238, 0),
+        rgba(56, 189, 248, 0.28),
+        rgba(168, 85, 247, 0.24),
+        rgba(34, 211, 238, 0.3),
+        rgba(34, 211, 238, 0)
+      );
+      filter: blur(26px);
+      border-radius: 50%;
+      pointer-events: none;
+    }
+
+    .thumb-series {
+      position: relative;
+      z-index: 2;
+      margin-top: 8px;
+      font-size: 8px;
+      font-weight: 900;
+      letter-spacing: 1.8px;
+      color: #7dd3fc;
+      text-transform: uppercase;
+      opacity: 0.9;
+    }
+
+    .thumb-center {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 9px;
+    }
+
+    .thumb-ep-pill {
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: rgba(2, 132, 199, 0.35);
+      border: 1px solid rgba(125, 211, 252, 0.8);
+      color: #f0f9ff;
+      font-size: 9.5px;
+      font-weight: 900;
+      letter-spacing: 1.8px;
+      text-transform: uppercase;
+      box-shadow: 0 0 14px rgba(56, 189, 248, 0.4);
+    }
+
+    .thumb-title {
+      font-size: 20px;
+      font-weight: 950;
+      line-height: 1.15;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      background: linear-gradient(180deg, #ffffff 10%, #bae6fd 58%, #38bdf8 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 0 12px rgba(56, 189, 248, 0.65));
+    }
+
+    .thumb-divider {
+      width: 64px;
+      height: 2.5px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, transparent, #e0f2fe, #38bdf8, #e0f2fe, transparent);
+    }
+
+    .thumb-tagline {
+      font-size: 11px;
+      font-weight: 600;
+      color: #cbd5e1;
+      max-width: 210px;
+      line-height: 1.3;
+    }
+
+    .thumb-rating {
+      position: relative;
+      z-index: 2;
+      margin-bottom: 8px;
+      border: 1px solid rgba(125, 211, 252, 0.65);
+      border-radius: 5px;
+      padding: 3px 8px;
+      font-size: 7.5px;
+      font-weight: 900;
+      letter-spacing: 1px;
+      color: #f8fafc;
+      background: rgba(15, 23, 42, 0.75);
+      text-transform: uppercase;
+    }
+
+    .play-overlay-badge {
+      position: absolute;
+      inset: 0;
+      z-index: 4;
+      background: rgba(6, 13, 31, 0.35);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      transition: opacity 0.2s ease;
+    }
+
+    .episode-card:hover .play-overlay-badge {
+      opacity: 1;
+    }
+
+    .play-circle {
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #0284c7, #38bdf8);
+      color: #ffffff;
+      font-size: 20px;
+      display: grid;
+      place-items: center;
+      box-shadow: 0 0 28px rgba(56, 189, 248, 0.85);
+      padding-left: 3px;
+    }
+
+    .card-footer {
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      background: #0f172a;
+    }
+
+    .card-header-title {
+      font-size: 13px;
+      font-weight: 800;
+      color: #f8fafc;
+      line-height: 1.3;
+    }
+
+    .card-meta-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .file-pill {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      background: rgba(255, 255, 255, 0.07);
+      padding: 2px 6px;
+      border-radius: 5px;
+      color: #7dd3fc;
+      font-size: 10.5px;
+    }
+
+    .empty-state {
+      grid-column: 1 / -1;
+      text-align: center;
+      padding: 48px 20px;
+      background: var(--panel-bg);
+      border: 1px dashed rgba(255, 255, 255, 0.16);
+      border-radius: 16px;
+      color: var(--text-muted);
+      font-size: 14px;
+      line-height: 1.6;
+    }
+  </style>
+</head>
+<body>
+  <div class="header-container">
+    <div class="series-badge">AWS Storage Chronicles</div>
+    <h1 class="main-heading">Episode Directory</h1>
+    <p class="sub-heading">
+      Browse all generated 9:16 group chat episodes. Click any splash thumbnail to launch it directly in the player.
+    </p>
+  </div>
+
+  <div class="toolbar">
+    <div class="status-group">
+      <span class="status-dot" id="status-dot"></span>
+      <span id="discovery-status">Discovering episodes...</span>
+    </div>
+    <div class="toolbar-actions">
+      <button id="btn-rescan" type="button">↻ Rescan Folder</button>
+      <label class="file-upload-label" title="Load local episode JSON files if opening via file://">
+        📂 Load Local JSONs
+        <input type="file" id="local-json-input" accept=".json,application/json" multiple />
+      </label>
+    </div>
+  </div>
+
+  <div class="episodes-grid" id="episodes-grid"></div>
+
+  <script>
+    (function () {
+      // Static fallback registry (used if directory listing is disabled on your web server)
+      const STATIC_MANIFEST = [
+        "episode_01.json",
+        "episode_02.json",
+        "episode_03.json"
+      ];
+
+      // Automatic sequential probe limit (checks episode_01.json .. episode_25.json)
+      const MAX_SEQUENTIAL_PROBE = 25;
+
+      const gridEl = document.getElementById("episodes-grid");
+      const statusEl = document.getElementById("discovery-status");
+      const statusDot = document.getElementById("status-dot");
+      const btnRescan = document.getElementById("btn-rescan");
+      const localInput = document.getElementById("local-json-input");
+
+      function escapeHtml(str) {
+        return String(str || "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      function buildCard(filename, data, isLocalBlob) {
+        const splash = data.splash || {};
+        const seriesTag = splash.seriesTag || "AWS STORAGE CHRONICLES • SEASON 1";
+        const episodeLabel = splash.episodeLabel || (data.episodeId || filename.replace(".json", "")).toUpperCase();
+        const mainTitle = splash.mainTitle || data.headerTitle || "UNTITLED EPISODE";
+        const tagline = splash.tagline || data.subPill || "Group chat showdown";
+        const ratingBadge = splash.ratingBadge || "RATED IOPS-17 • SOUND ON";
+        const headerTitle = data.headerTitle || mainTitle;
+        const beatCount = Array.isArray(data.beats) ? data.beats.length : 0;
+        const charCount = data.characters ? Object.keys(data.characters).length : 0;
+
+        const targetHref = isLocalBlob
+          ? `chat_engine.html?episode=${encodeURIComponent(filename)}`
+          : `chat_engine.html?episode=${encodeURIComponent(filename)}`;
+
+        const card = document.createElement("a");
+        card.className = "episode-card";
+        card.href = targetHref;
+
+        card.innerHTML = `
+          <div class="splash-thumb">
+            <div class="thumb-aura"></div>
+            <div class="thumb-series">${escapeHtml(seriesTag)}</div>
+            <div class="thumb-center">
+              <div class="thumb-ep-pill">${escapeHtml(episodeLabel)}</div>
+              <div class="thumb-title">${escapeHtml(mainTitle)}</div>
+              <div class="thumb-divider"></div>
+              <div class="thumb-tagline">${escapeHtml(tagline)}</div>
+            </div>
+            <div class="thumb-rating">${escapeHtml(ratingBadge)}</div>
+            <div class="play-overlay-badge">
+              <div class="play-circle">▶</div>
+            </div>
+          </div>
+          <div class="card-footer">
+            <div class="card-header-title">${escapeHtml(headerTitle)}</div>
+            <div class="card-meta-row">
+              <span class="file-pill">${escapeHtml(filename)}</span>
+              <span>${charCount} cast • ${beatCount} beats</span>
+            </div>
+          </div>
+        `;
+        return card;
+      }
+
+      // 1. Dynamic Discovery Strategy A: Parse HTTP server directory index (python -m http.server, nginx autoindex, etc.)
+      async function discoverFromDirectoryListing() {
+        try {
+          const resp = await fetch("./", { cache: "no-store" });
+          if (!resp.ok) return [];
+          const html = await resp.text();
+          const parser = new DOMParser();
+          const doc = parser.parseFromString(html, "text/html");
+          const links = Array.from(doc.querySelectorAll("a"));
+          const found = new Set();
+          for (const a of links) {
+            const href = a.getAttribute("href") || "";
+            const cleanName = href.split("?")[0].split("#")[0].replace(/^\.\//, "");
+            if (/^episode[_-]?\d+.*\.json$/i.test(cleanName)) {
+              found.add(cleanName);
+            }
+          }
+          return Array.from(found).sort();
+        } catch (_) {
+          return [];
+        }
+      }
+
+      // 2. Dynamic Discovery Strategy B: Optional episodes_manifest.json file if present
+      async function discoverFromManifestFile() {
+        try {
+          const resp = await fetch("episodes_manifest.json", { cache: "no-store" });
+          if (!resp.ok) return [];
+          const list = await resp.json();
+          return Array.isArray(list) ? list.filter((f) => typeof f === "string" && f.endsWith(".json")) : [];
+        } catch (_) {
+          return [];
+        }
+      }
+
+      // 3. Hybrid Probe: Combine static list + sequential episode_01.json..episode_25.json checks
+      async function fetchEpisodeMetadata(filename) {
+        try {
+          const resp = await fetch(filename, { cache: "no-store" });
+          if (!resp.ok) return null;
+          const data = await resp.json();
+          if (!data || !Array.isArray(data.beats)) return null;
+          return { filename, data };
+        } catch (_) {
+          return null;
+        }
+      }
+
+      async function discoverAndRender() {
+        gridEl.innerHTML = "";
+        statusDot.style.background = "#38bdf8";
+        statusEl.textContent = "Scanning for episode JSON files...";
+
+        const candidateSet = new Set(STATIC_MANIFEST);
+
+        // Try dynamic directory listing & optional manifest first
+        const [dirFiles, manifestFiles] = await Promise.all([
+          discoverFromDirectoryListing(),
+          discoverFromManifestFile()
+        ]);
+
+        dirFiles.forEach((f) => candidateSet.add(f));
+        manifestFiles.forEach((f) => candidateSet.add(f));
+
+        // If directory listing wasn't available, also probe episode_01.json .. episode_25.json
+        if (dirFiles.length === 0) {
+          for (let i = 1; i <= MAX_SEQUENTIAL_PROBE; i++) {
+            const padded = String(i).padStart(2, "0");
+            candidateSet.add(`episode_${padded}.json`);
+          }
+        }
+
+        const sortedCandidates = Array.from(candidateSet).sort();
+        const results = await Promise.all(sortedCandidates.map((f) => fetchEpisodeMetadata(f)));
+        const validEpisodes = results.filter(Boolean);
+
+        if (validEpisodes.length === 0) {
+          statusDot.style.background = "#f59e0b";
+          statusEl.textContent = "No episodes fetched via HTTP (check local server or load JSONs manually).";
+          gridEl.innerHTML = `
+            <div class="empty-state">
+              <strong>No episode JSON files could be fetched automatically.</strong><br />
+              If you opened <code>index.html</code> directly via <code>file://</code>, browsers block <code>fetch()</code>.<br />
+              Start a local server (e.g., <code>python3 -m http.server 8080</code>) or click <strong>Load Local JSONs</strong> above.
+            </div>
+          `;
+          return;
+        }
+
+        validEpisodes.forEach(({ filename, data }) => {
+          gridEl.appendChild(buildCard(filename, data, false));
+        });
+
+        const modeLabel = dirFiles.length > 0
+          ? "Dynamic directory scan"
+          : manifestFiles.length > 0
+            ? "Manifest + probe"
+            : "Static + sequential probe";
+
+        statusDot.style.background = "#22c55e";
+        statusEl.textContent = `${validEpisodes.length} episode${validEpisodes.length === 1 ? "" : "s"} loaded (${modeLabel})`;
+      }
+
+      // Support manual multi-file JSON selection when opened via file://
+      localInput.addEventListener("change", async (e) => {
+        const files = Array.from(e.target.files || []).filter((f) => f.name.endsWith(".json"));
+        if (!files.length) return;
+        files.sort((a, b) => a.name.localeCompare(b.name));
+        gridEl.innerHTML = "";
+        let loadedCount = 0;
+
+        for (const file of files) {
+          try {
+            const text = await file.text();
+            const data = JSON.parse(text);
+            if (data && Array.isArray(data.beats)) {
+              gridEl.appendChild(buildCard(file.name, data, true));
+              loadedCount++;
+            }
+          } catch (_) {}
+        }
+
+        statusDot.style.background = "#22c55e";
+        statusEl.textContent = `${loadedCount} local episode file${loadedCount === 1 ? "" : "s"} loaded`;
+      });
+
+      btnRescan.addEventListener("click", discoverAndRender);
+
+      if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", discoverAndRender);
+      } else {
+        discoverAndRender();
+      }
+    })();
+  </script>
+</body>
+</html>
