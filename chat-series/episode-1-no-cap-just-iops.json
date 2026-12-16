@@ -4,7 +4,7 @@
     "subPill": "WHO ACTUALLY CARRIES THE SQUAD? 👀",
     "groupName": "AWS STORAGE ONLY",
     "groupStatus": "7 online • live chat",
-    "footerBadge": "SOUND ON • 15% SAFE ZONE",
+    "footerBadge": "SOUND ON • WATCH TILL THE END FOR THE SURPRISE",
     "defaultSpeed": 1.0,
     "bgmModeSwitchAtBeat": 11,
     "characters": {
@@ -352,7 +352,7 @@
     ],
     "splash": {
         "enabled": true,
-        "durationMs": 2600,
+        "durationMs": 4000,
         "seriesTag": "AWS STORAGE CHRONICLES • SEASON 1",
         "episodeLabel": "EPISODE 01",
         "mainTitle": "NO CAP, JUST IOPS 💀",
