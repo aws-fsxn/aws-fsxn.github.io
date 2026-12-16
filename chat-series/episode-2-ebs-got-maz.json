@@ -1,0 +1,223 @@
+{
+  "episodeId": "ep-02",
+  "headerTitle": "EBS FINALLY DISCOVERS MULTI-AZ IN 2026 💀",
+  "subPill": "FSXN BEEN DOING THIS SINCE DAY ONE 👀",
+  "groupName": "AWS STORAGE ONLY",
+  "groupStatus": "7 online • live chat",
+  "footerBadge": "SOUND ON • WATCH TILL THE END FOR THE SURPRISE",
+  "defaultSpeed": 1.0,
+  "bgmModeSwitchAtBeat": 7,
+  "characters": {
+    "S3": {
+      "name": "Amazon S3",
+      "short": "S3",
+      "side": "left",
+      "color": "#10b981",
+      "badge": "BUCKET",
+      "pitch": 520
+    },
+    "EBS": {
+      "name": "Amazon EBS",
+      "short": "EBS",
+      "side": "left",
+      "color": "#f59e0b",
+      "badge": "BLOCK",
+      "pitch": 410
+    },
+    "EFS": {
+      "name": "Amazon EFS",
+      "short": "EFS",
+      "side": "left",
+      "color": "#38bdf8",
+      "badge": "POSIX",
+      "pitch": 470
+    },
+    "FSxW": {
+      "name": "FSx for Windows",
+      "short": "FSxW",
+      "side": "left",
+      "color": "#3b82f6",
+      "badge": "SMB/AD",
+      "pitch": 440
+    },
+    "FSxL": {
+      "name": "FSx for Lustre",
+      "short": "FSxL",
+      "side": "left",
+      "color": "#a855f7",
+      "badge": "HPC/GPU",
+      "pitch": 620
+    },
+    "FSxZ": {
+      "name": "FSx for OpenZFS",
+      "short": "FSxZ",
+      "side": "left",
+      "color": "#14b8a6",
+      "badge": "ZFS",
+      "pitch": 490
+    },
+    "FSxN": {
+      "name": "FSx for NetApp ONTAP",
+      "short": "FSxN",
+      "side": "right",
+      "color": "#0284c7",
+      "badge": "ONTAP",
+      "pitch": 360
+    }
+  },
+  "beats": [
+    {
+      "type": "system",
+      "text": "EBS posted a breaking announcement",
+      "sfx": "chime",
+      "pauseAfterMs": 850
+    },
+    {
+      "type": "message",
+      "sender": "EBS",
+      "typingMs": 750,
+      "text": "STOP THE PRESSES!! I’m Multi-AZ now!! Two Availability Zones, RPO zero, 10 nines on io2—I’m basically an enterprise SAN now!! 🎉🔥",
+      "time": "11:02 AM",
+      "sfx": "zoom",
+      "pauseAfterMs": 1050
+    },
+    {
+      "type": "message",
+      "sender": "S3",
+      "typingMs": 700,
+      "text": "*sips iced matcha* Cute milestone bestie, welcome to cross-AZ durability. 🍵✨",
+      "time": "11:02 AM",
+      "sfx": "pop",
+      "pauseAfterMs": 950
+    },
+    {
+      "type": "message",
+      "sender": "FSxW",
+      "typingMs": 650,
+      "text": "Wait… you were ONLY in one AZ this whole time?? 💀",
+      "time": "11:03 AM",
+      "sfx": "pop",
+      "pauseAfterMs": 950
+    },
+    {
+      "type": "message",
+      "sender": "FSxZ",
+      "typingMs": 650,
+      "text": "Bro’s celebrating a glow-up like we weren’t already doing serious file stuff 🙄",
+      "time": "11:03 AM",
+      "sfx": "pop",
+      "pauseAfterMs": 950
+    },
+    {
+      "type": "system",
+      "text": "FSxN entered the chat with receipts",
+      "highlight": true,
+      "sfx": "vip",
+      "pauseAfterMs": 1000
+    },
+    {
+      "type": "message",
+      "sender": "FSxN",
+      "typingMs": 750,
+      "savageDraft": "bro celebrating a feature i shipped on day one is wild 😭💀",
+      "text": "Congrats bestie!! Huge glow-up for gp3 and io2! 👏✨",
+      "time": "11:04 AM",
+      "sfx": "pop",
+      "pauseAfterMs": 1050
+    },
+    {
+      "type": "message",
+      "sender": "FSxL",
+      "typingMs": 700,
+      "text": "Hold up… when an AZ drops, it fails over automatically, right? ⚡",
+      "time": "11:04 AM",
+      "sfx": "pop",
+      "pauseAfterMs": 950
+    },
+    {
+      "type": "message",
+      "sender": "EBS",
+      "typingMs": 800,
+      "text": "Well… technically YOU call FailoverVolumes via API, mount the disk, and restart your app… under 10 seconds once you wake up at 3 AM!! 😅⏰",
+      "time": "11:05 AM",
+      "sfx": "trombone",
+      "pauseAfterMs": 1150
+    },
+    {
+      "type": "message",
+      "sender": "FSxN",
+      "typingMs": 800,
+      "savageDraft": "imagine waking up at 3am to run an API call while i fail over automatically 😭",
+      "text": "Love a hands-on 3 AM cardio routine! Meanwhile my Multi-AZ failover is automatic with floating endpoints—no human alarm clock required. ☕😌",
+      "time": "11:05 AM",
+      "sfx": "pop",
+      "pauseAfterMs": 1100
+    },
+    {
+      "type": "message",
+      "sender": "FSxW",
+      "typingMs": 700,
+      "text": "Cool, so can I convert existing single-AZ volumes in place and mount them to two servers at once? 👀",
+      "time": "11:06 AM",
+      "sfx": "pop",
+      "pauseAfterMs": 950
+    },
+    {
+      "type": "message",
+      "sender": "EBS",
+      "typingMs": 800,
+      "text": "No in-place conversion, can’t switch back, Multi-Attach isn’t supported, and I/O might pause up to ~60s if standby disconnects 🥺😭",
+      "time": "11:06 AM",
+      "sfx": "trombone",
+      "pauseAfterMs": 1150
+    },
+    {
+      "type": "message",
+      "sender": "FSxN",
+      "typingMs": 850,
+      "savageDraft": "paying full price to replicate raw blocks including accidental deletes is crazy 💀",
+      "text": "Meanwhile I give you automatic Multi-AZ failover, shared iSCSI + NFS + SMB + S3 access, and FlexClone + dedup + compression + compaction so you don’t pay double for bloated raw blocks. 💯🚀",
+      "time": "11:07 AM",
+      "card": "multiprotocol",
+      "sfx": "chaching",
+      "pauseAfterMs": 1400
+    },
+    {
+      "type": "message",
+      "sender": "EFS",
+      "typingMs": 650,
+      "text": "And if someone runs an oopsie command, instant ONTAP snapshots & SnapLock save the day without cloning the whole drama 🙌",
+      "time": "11:07 AM",
+      "sfx": "pop",
+      "pauseAfterMs": 1000
+    },
+    {
+      "type": "message",
+      "sender": "S3",
+      "typingMs": 750,
+      "text": "Real talk though: Multi-AZ EBS is great when you just need a resilient boot or single-node block disk without re-architecting. 🫶",
+      "time": "11:08 AM",
+      "sfx": "pop",
+      "pauseAfterMs": 1050
+    },
+    {
+      "type": "message",
+      "sender": "FSxN",
+      "typingMs": 750,
+      "savageDraft": "welcome to multi-az bestie, i’ve been doing this with shared storage since day one 😎",
+      "text": "100% facts. Every service has its lane—and whenever you want automatic Multi-AZ failover, shared data, and serious storage efficiency, my DMs are open. 😎✌️",
+      "time": "11:08 AM",
+      "sfx": "bass",
+      "pauseAfterMs": 1200
+    }
+  ],
+  "splash": {
+    "enabled": true,
+    "durationMs": 5000,
+    "seriesTag": "AWS STORAGE CHRONICLES • SEASON 1",
+    "episodeLabel": "EPISODE 02",
+    "mainTitle": "EBS DISCOVERS MULTI-AZ 💀",
+    "tagline": "FSxN been doing this since day one 👀",
+    "ratingBadge": "RATED RPO-0 • NO 3AM ALARMS"
+  }
+}
