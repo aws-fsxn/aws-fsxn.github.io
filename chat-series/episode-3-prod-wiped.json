@@ -1,0 +1,205 @@
+{
+  "episodeId": "ep-03",
+  "headerTitle": "PROD JUST GOT WIPED AT 3 AM 💀",
+  "subPill": "WHO ACTUALLY SURVIVES THE OOPSIE? 👀",
+  "groupName": "AWS STORAGE ONLY",
+  "groupStatus": "7 online • live chat",
+  "footerBadge": "SOUND ON • WATCH TILL THE END FOR THE SURPRISE",
+  "defaultSpeed": 1.0,
+  "bgmModeSwitchAtBeat": 7,
+  "splash": {
+    "enabled": true,
+    "durationMs": 5000,
+    "seriesTag": "AWS STORAGE CHRONICLES • SEASON 1",
+    "episodeLabel": "EPISODE 03",
+    "mainTitle": "WHO RAN RM -RF IN PROD?! 💀",
+    "tagline": "One bad script. Zero panic on FSxN's watch.",
+    "ratingBadge": "RATED WORM-LOCKED • ZERO PANIC"
+  },
+  "characters": {
+    "S3": {
+      "name": "Amazon S3",
+      "short": "S3",
+      "side": "left",
+      "color": "#10b981",
+      "badge": "BUCKET",
+      "pitch": 520
+    },
+    "EBS": {
+      "name": "Amazon EBS",
+      "short": "EBS",
+      "side": "left",
+      "color": "#f59e0b",
+      "badge": "BLOCK",
+      "pitch": 410
+    },
+    "EFS": {
+      "name": "Amazon EFS",
+      "short": "EFS",
+      "side": "left",
+      "color": "#38bdf8",
+      "badge": "POSIX",
+      "pitch": 470
+    },
+    "FSxW": {
+      "name": "FSx for Windows",
+      "short": "FSxW",
+      "side": "left",
+      "color": "#3b82f6",
+      "badge": "SMB/AD",
+      "pitch": 440
+    },
+    "FSxL": {
+      "name": "FSx for Lustre",
+      "short": "FSxL",
+      "side": "left",
+      "color": "#a855f7",
+      "badge": "HPC/GPU",
+      "pitch": 620
+    },
+    "FSxZ": {
+      "name": "FSx for OpenZFS",
+      "short": "FSxZ",
+      "side": "left",
+      "color": "#14b8a6",
+      "badge": "ZFS",
+      "pitch": 490
+    },
+    "FSxN": {
+      "name": "FSx for NetApp ONTAP",
+      "short": "FSxN",
+      "side": "right",
+      "color": "#0284c7",
+      "badge": "ONTAP",
+      "pitch": 360
+    }
+  },
+  "beats": [
+    {
+      "type": "system",
+      "text": "EFS triggered a SEV-1 alert 🚨",
+      "sfx": "chime",
+      "pauseAfterMs": 850
+    },
+    {
+      "type": "message",
+      "sender": "EFS",
+      "typingMs": 750,
+      "text": "GUYS HELP 😭 Someone just ran a cleanup script on the wrong directory in prod and wiped 40 TB of shared Linux files!!",
+      "time": "3:01 AM",
+      "sfx": "zoom",
+      "pauseAfterMs": 1050
+    },
+    {
+      "type": "message",
+      "sender": "EBS",
+      "typingMs": 750,
+      "text": "Bro why were you testing a cleanup script directly on prod?! Take a snapshot and restore to a new volume… hope you didn’t skip Fast Snapshot Restore 💀",
+      "time": "3:01 AM",
+      "sfx": "pop",
+      "pauseAfterMs": 1050
+    },
+    {
+      "type": "message",
+      "sender": "FSxW",
+      "typingMs": 650,
+      "text": "Windows users over here clutching our Shadow Copies—how long is that restore gonna take, bestie? ☕👀",
+      "time": "3:02 AM",
+      "sfx": "pop",
+      "pauseAfterMs": 950
+    },
+    {
+      "type": "message",
+      "sender": "EFS",
+      "typingMs": 750,
+      "text": "AWS Backup is restoring into a separate aws-backup-restore folder right now… gonna take a minute for 40 TB 😭💸",
+      "time": "3:02 AM",
+      "sfx": "trombone",
+      "pauseAfterMs": 1050
+    },
+    {
+      "type": "message",
+      "sender": "FSxZ",
+      "typingMs": 650,
+      "text": "Meanwhile OpenZFS over here has instant ZFS snapshots and space-efficient clones. Just saying. 👀",
+      "time": "3:03 AM",
+      "sfx": "pop",
+      "pauseAfterMs": 950
+    },
+    {
+      "type": "system",
+      "text": "FSxN entered the chat with SnapLock & FlexClone 🛡️",
+      "highlight": true,
+      "sfx": "vip",
+      "pauseAfterMs": 1000
+    },
+    {
+      "type": "message",
+      "sender": "FSxN",
+      "typingMs": 800,
+      "savageDraft": "testing a destructive script without a zero-copy clone in 2026 is wild 💀",
+      "text": "Deep breaths bestie! On FSxN, ONTAP Snapshots let you restore individual files, folders, or the whole volume in seconds—and next time, spin up an instant zero-copy FlexClone to test scripts safely first. 🤝✨",
+      "time": "3:03 AM",
+      "sfx": "pop",
+      "pauseAfterMs": 1150
+    },
+    {
+      "type": "message",
+      "sender": "FSxZ",
+      "typingMs": 700,
+      "text": "Okay flexer, what if the attacker—or compromised admin—tries to delete the snapshots too? 🤨",
+      "time": "3:04 AM",
+      "sfx": "pop",
+      "pauseAfterMs": 950
+    },
+    {
+      "type": "message",
+      "sender": "FSxN",
+      "typingMs": 850,
+      "savageDraft": "good luck deleting a WORM-locked snapshot even with root credentials bestie 😭",
+      "text": "Meet SnapLock + Autonomous Ransomware Protection (ARP): WORM-locked snapshots can’t be deleted—not even by an admin—until retention expires, and ARP spots sketchy encryption spikes automatically. 🔒🔥",
+      "time": "3:04 AM",
+      "card": "efficiency",
+      "sfx": "chaching",
+      "pauseAfterMs": 1400
+    },
+    {
+      "type": "message",
+      "sender": "FSxL",
+      "typingMs": 700,
+      "text": "Hold up… so devs get an instant writable FlexClone of prod data without doubling our storage bill?! ⚡",
+      "time": "3:05 AM",
+      "sfx": "pop",
+      "pauseAfterMs": 1000
+    },
+    {
+      "type": "message",
+      "sender": "FSxN",
+      "typingMs": 750,
+      "savageDraft": "paying 2x storage just so QA can break a copy is not the move 😭",
+      "text": "Facts. FlexClone shares the underlying blocks and only stores incremental changes—so dev/test moves fast without inflating capacity. 💸✅",
+      "time": "3:05 AM",
+      "sfx": "pop",
+      "pauseAfterMs": 1050
+    },
+    {
+      "type": "message",
+      "sender": "S3",
+      "typingMs": 750,
+      "text": "Note to self: Object Lock on S3 for archives, AWS Backup across the estate, and never run rm -rf before coffee 🍵",
+      "time": "3:06 AM",
+      "sfx": "pop",
+      "pauseAfterMs": 1050
+    },
+    {
+      "type": "message",
+      "sender": "FSxN",
+      "typingMs": 750,
+      "savageDraft": "next time test on a FlexClone and sleep through the night bestie 😎",
+      "text": "100%—lock down prod with SnapLock, test wild scripts on a FlexClone, and keep your 3 AM sleep schedule intact. 😎✌️",
+      "time": "3:06 AM",
+      "sfx": "bass",
+      "pauseAfterMs": 1200
+    }
+  ]
+}
