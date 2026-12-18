@@ -39,7 +39,11 @@
         body.clean-ui .top-bar,
         body.clean-ui .controls-panel,
         body.clean-ui .status-note,
-        body.clean-ui .rec-live-badge {
+        body.clean-ui .safe-guides-overlay {
+            display: none !important;
+        }
+
+        .rec-live-badge {
             display: none;
             position: absolute;
             top: 10px;
@@ -83,10 +87,6 @@
                 opacity: 0.25;
                 transform: scale(0.75);
             }
-        }
-
-        .safe-guides-overlay {
-            display: none !important;
         }
 
         body.clean-ui {
@@ -1224,7 +1224,7 @@
             }
 
             function sleep(ms) {
-                const scaled = Math.max(40, ms / getSpeed());
+                const scaled = Math.max(4, Math.round(ms / getSpeed()));
                 return new Promise((resolve) => setTimeout(resolve, scaled));
             }
 
@@ -2203,20 +2203,34 @@
 
                             ctx.fillStyle = "#7dd3fc";
                             ctx.font = "900 17px sans-serif";
-                            ctx.fillText(sc.seriesTag, cx, 110);
+                            ctx.fillText(sc.seriesTag, cx, 88);
 
-                            ctx.fillStyle = "rgba(2, 132, 199, 0.35)";
-                            ctx.fillRect(cx - 115, activeH * 0.34 - 25, 230, 36);
-                            ctx.fillStyle = "#f0f9ff";
+                            // Rounded Episode Pill (matches .splash-ep-pill)
                             ctx.font = "900 19px sans-serif";
-                            ctx.fillText(sc.episodeLabel, cx, activeH * 0.34);
+                            const epPillW = Math.max(190, ctx.measureText(sc.episodeLabel).width + 52);
+                            const epPillH = 40;
+                            const epPillY = activeH * 0.34 - 28;
+                            drawRoundRect(cx - epPillW / 2, epPillY, epPillW, epPillH, epPillH / 2);
+                            ctx.fillStyle = "rgba(2, 132, 199, 0.34)";
+                            ctx.fill();
+                            ctx.strokeStyle = "rgba(125, 211, 252, 0.85)";
+                            ctx.lineWidth = 2;
+                            ctx.stroke();
+                            ctx.fillStyle = "#f0f9ff";
+                            ctx.fillText(sc.episodeLabel, cx, epPillY + 27);
 
-                            ctx.shadowBlur = 32;
-                            ctx.fillStyle = "#ffffff";
-                            ctx.font = "900 40px sans-serif";
-                            const sTitleLines = wrapLines(sc.mainTitle || "", canvas.width - 110, "900 40px sans-serif");
+                            // Main Title with vertical white-to-cyan gradient (matches .splash-main-title)
+                            ctx.shadowBlur = 30;
+                            ctx.font = "900 42px sans-serif";
+                            const sTitleLines = wrapLines(sc.mainTitle || "", canvas.width - 100, "900 42px sans-serif");
+                            const titleStartY = activeH * 0.43;
+                            const titleGrad = ctx.createLinearGradient(0, titleStartY - 36, 0, titleStartY + 56);
+                            titleGrad.addColorStop(0.1, "#ffffff");
+                            titleGrad.addColorStop(0.58, "#bae6fd");
+                            titleGrad.addColorStop(1, "#38bdf8");
+                            ctx.fillStyle = titleGrad;
                             sTitleLines.slice(0, 2).forEach((ln, lIdx) => {
-                                ctx.fillText(ln, cx, activeH * 0.42 + lIdx * 50);
+                                ctx.fillText(ln, cx, titleStartY + lIdx * 52);
                             });
 
                             if (splashPhase === "entering" || splashPhase === "exiting") {
@@ -2228,23 +2242,39 @@
                                 ctx.fillRect(0, activeH * 0.44 - 12, canvas.width, 5);
                             }
 
-                            ctx.fillStyle = "#38bdf8";
-                            ctx.fillRect(cx - 75, activeH * 0.52, 150, 4);
+                            // Gradient rounded divider (matches .splash-divider)
+                            const divY = titleStartY + (sTitleLines.length > 1 ? 74 : 26);
+                            const divGrad = ctx.createLinearGradient(cx - 85, 0, cx + 85, 0);
+                            divGrad.addColorStop(0, "transparent");
+                            divGrad.addColorStop(0.3, "#e0f2fe");
+                            divGrad.addColorStop(0.5, "#38bdf8");
+                            divGrad.addColorStop(0.7, "#e0f2fe");
+                            divGrad.addColorStop(1, "transparent");
+                            drawRoundRect(cx - 85, divY, 170, 4, 2);
+                            ctx.fillStyle = divGrad;
+                            ctx.fill();
 
                             ctx.shadowBlur = 10;
                             ctx.fillStyle = "#e2e8f0";
                             ctx.font = "700 21px sans-serif";
                             const tagLines = wrapLines(sc.tagline || "", canvas.width - 110, "700 21px sans-serif");
                             tagLines.slice(0, 2).forEach((ln, lIdx) => {
-                                ctx.fillText(ln, cx, activeH * 0.57 + lIdx * 28);
+                                ctx.fillText(ln, cx, divY + 38 + lIdx * 28);
                             });
 
-                            ctx.strokeStyle = "rgba(125, 211, 252, 0.8)";
-                            ctx.lineWidth = 2;
-                            ctx.strokeRect(cx - 180, activeH - 108, 360, 36);
-                            ctx.fillStyle = "#f8fafc";
+                            // Rounded Rated Card (matches .splash-rating-card)
                             ctx.font = "900 15px sans-serif";
-                            ctx.fillText(sc.ratingBadge, cx, activeH - 84);
+                            const rateW = Math.min(canvas.width - 80, Math.max(320, ctx.measureText(sc.ratingBadge).width + 44));
+                            const rateH = 38;
+                            const rateY = activeH - 104;
+                            drawRoundRect(cx - rateW / 2, rateY, rateW, rateH, 10);
+                            ctx.fillStyle = "rgba(15, 23, 42, 0.82)";
+                            ctx.fill();
+                            ctx.strokeStyle = "rgba(125, 211, 252, 0.78)";
+                            ctx.lineWidth = 2;
+                            ctx.stroke();
+                            ctx.fillStyle = "#f8fafc";
+                            ctx.fillText(sc.ratingBadge, cx, rateY + 25);
                             ctx.restore();
 
                             if (flashAlpha > 0.01) {
@@ -2262,13 +2292,44 @@
                             drawChatScene();
                         }
 
-                        // 15% LinkedIn safe-zone footer at bottom
+                        // 15% LinkedIn safe-zone footer at bottom (matches .linkedin-safe-footer)
                         ctx.fillStyle = "#090d16";
                         ctx.fillRect(0, activeH, canvas.width, safeBottomH);
+
+                        ctx.save();
+                        ctx.strokeStyle = "rgba(148, 163, 184, 0.28)";
+                        ctx.setLineDash([6, 6]);
+                        ctx.beginPath();
+                        ctx.moveTo(0, activeH + 1);
+                        ctx.lineTo(canvas.width, activeH + 1);
+                        ctx.stroke();
+                        ctx.restore();
+
                         ctx.fillStyle = "#64748b";
                         ctx.font = "700 16px sans-serif";
                         ctx.textAlign = "left";
-                        ctx.fillText(episode.footerBadge || "15% SAFE ZONE", 24, activeH + 34);
+                        ctx.fillText(episode.footerBadge || "15% SAFE ZONE", 24, activeH + 32);
+
+                        ctx.textAlign = "right";
+                        ctx.fillText(els.timeReadout ? els.timeReadout.textContent : "", canvas.width - 24, activeH + 32);
+                        ctx.textAlign = "left";
+
+                        // Progress bar at bottom of safe zone
+                        const progY = canvas.height - 16;
+                        const progW = canvas.width - 48;
+                        drawRoundRect(24, progY, progW, 5, 3);
+                        ctx.fillStyle = "rgba(255, 255, 255, 0.12)";
+                        ctx.fill();
+                        const totalBeats = episode.beats.length || 1;
+                        const progPct = Math.min(1, beatCursor / totalBeats);
+                        if (progPct > 0) {
+                            const pGrad = ctx.createLinearGradient(24, 0, 24 + progW, 0);
+                            pGrad.addColorStop(0, "#38bdf8");
+                            pGrad.addColorStop(1, "#22c55e");
+                            drawRoundRect(24, progY, Math.max(6, progW * progPct), 5, 3);
+                            ctx.fillStyle = pGrad;
+                            ctx.fill();
+                        }
                     }
 
                     if (recorder.state !== "inactive") {
@@ -2287,7 +2348,7 @@
                         setTimeout(() => {
                             if (rafId) cancelAnimationFrame(rafId);
                             if (recorder.state !== "inactive") recorder.stop();
-                        }, 900);
+                        }, Math.max(250, Math.round(900 / getSpeed())));
                     }
                 }, 250);
             }
