@@ -2012,19 +2012,33 @@
                         const item = layoutItems[idx];
 
                         if (item.kind === "typing") {
-                            drawRoundRect(leftEdge, cursorY - 36, 290, 34, 17);
+                            const tLabel = (els.typingLabel.textContent || "Typing");
+                            ctx.font = "700 15px sans-serif";
+                            const tPillW = Math.min(canvas.width - safeRightW - 40, ctx.measureText(tLabel).width + 74);
+                            drawRoundRect(leftEdge, cursorY - 36, tPillW, 34, 17);
                             ctx.fillStyle = "#172238";
                             ctx.fill();
                             ctx.strokeStyle = "rgba(56, 189, 248, 0.35)";
                             ctx.stroke();
                             ctx.fillStyle = "#bae6fd";
-                            ctx.font = "700 15px sans-serif";
                             ctx.textAlign = "left";
-                            ctx.fillText((els.typingLabel.textContent || "Typing") + " •••", leftEdge + 14, cursorY - 14);
+                            ctx.fillText(tLabel, leftEdge + 14, cursorY - 14);
+                            const dotBaseX = leftEdge + 20 + ctx.measureText(tLabel).width;
+                            for (let d = 0; d < 3; d++) {
+                                const phase = (performance.now() / 180) - d * 1.1;
+                                const dy = Math.sin(phase) > 0 ? -Math.sin(phase) * 4.5 : 0;
+                                ctx.beginPath();
+                                ctx.arc(dotBaseX + d * 10, cursorY - 19 + dy, 3.8, 0, Math.PI * 2);
+                                ctx.fillStyle = "#38bdf8";
+                                ctx.fill();
+                            }
                         } else if (item.kind === "system") {
-                            const pillW = Math.min(canvas.width - safeRightW - 60, Math.max(220, ctx.measureText(item.lines[0] || "").width + 44));
+                            ctx.font = "700 15px sans-serif";
+                            const longestLineW = Math.max(...item.lines.map((ln) => ctx.measureText(ln).width), 0);
+                            const pillPadX = 36;
+                            const pillW = Math.min(canvas.width - safeRightW - 36, Math.max(220, longestLineW + pillPadX * 2));
                             const pillX = (canvas.width - safeRightW) / 2 - pillW / 2;
-                            drawRoundRect(pillX, cursorY - item.h + 4, pillW, item.h - 8, 15);
+                            drawRoundRect(pillX, cursorY - item.h + 4, pillW, item.h - 8, 16);
                             ctx.fillStyle = item.beat.highlight ? "rgba(2, 132, 199, 0.28)" : "rgba(148, 163, 184, 0.16)";
                             ctx.fill();
                             ctx.strokeStyle = item.beat.highlight ? "rgba(34, 211, 238, 0.65)" : "rgba(148, 163, 184, 0.28)";
@@ -2199,10 +2213,10 @@
 
                             ctx.shadowBlur = 32;
                             ctx.fillStyle = "#ffffff";
-                            ctx.font = "900 42px sans-serif";
-                            const sTitleLines = wrapLines(sc.mainTitle || "", canvas.width - 90, "900 42px sans-serif");
+                            ctx.font = "900 40px sans-serif";
+                            const sTitleLines = wrapLines(sc.mainTitle || "", canvas.width - 110, "900 40px sans-serif");
                             sTitleLines.slice(0, 2).forEach((ln, lIdx) => {
-                                ctx.fillText(ln, cx, activeH * 0.43 + lIdx * 48);
+                                ctx.fillText(ln, cx, activeH * 0.42 + lIdx * 50);
                             });
 
                             if (splashPhase === "entering" || splashPhase === "exiting") {
